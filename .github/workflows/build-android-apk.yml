@@ -47,7 +47,7 @@ jobs:
         run: |
           set -euo pipefail
           rm -rf www && mkdir -p www
-          for f in index.html styles.css app.js i18n.js presets.js render.js audio.js exporter.js manifest.webmanifest service-worker.js cairo.woff2 amiri.woff2 icon-192.png icon-512.png apple-touch-icon.png; do
+          for f in index.html styles.css app.js i18n.js presets.js render.js studio.js license.js audio.js exporter.js manifest.webmanifest service-worker.js cairo.woff2 amiri.woff2 icon-192.png icon-512.png apple-touch-icon.png; do
             test -f "$f" || { echo "missing web file: $f" >&2; exit 1; }
             cp "$f" www/
           done
@@ -64,6 +64,7 @@ jobs:
           mkdir -p "$D"
           cp MediaSaverPlugin.java "$D/MediaSaverPlugin.java"
           cp MainActivity.java "$D/MainActivity.java"
+          cp DeviceIdPlugin.java "$D/DeviceIdPlugin.java"
 
       - name: Generate launcher icons and splash screens
         run: python3 make-android-assets.py
