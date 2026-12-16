@@ -48,9 +48,16 @@
     if (inline) {
       try {
         var img = await imageFrom(inline);
-        tex[slug] = PIXI.Texture.from(img);
+        // draw into a canvas first: a canvas source is valid the moment it is created,
+        // an <img> source can stay invalid until the GPU upload happens
+        var cv = document.createElement('canvas');
+        cv.width = img.width; cv.height = img.height;
+        cv.getContext('2d').drawImage(img, 0, 0);
+        var t = PIXI.Texture.from(cv);
+        if (t.source && typeof t.source.update === 'function') { try { t.source.update(); } catch (e3) { } }
+        tex[slug] = t;
         return tex[slug];
-      } catch (e0) { /* fall through to the file paths */ }
+      } catch (e0) { window.__inlineErr = String(e0 && (e0.message || e0)); }
     }
     try {
       tex[slug] = await PIXI.Assets.load(ASSET_BASE + slug + '.webp');
@@ -221,7 +228,7 @@
     if (window.AvatarRig && window.AvatarRig.build) {
       try {
         var node = window.AvatarRig.build(shot, W, H, tex);
-        if (node) return node;
+        if (node && node.body) { node._avatar = true; return node; }
       } catch (e) { window.__avatarErr = String(e); }
     }
     var base = tex[shot.char] || tex.char_man;
@@ -258,7 +265,15 @@
     dustLayers = [d1, d2, d3];
 
     var charNode = buildCharacter(shot);
-    if (charNode) cam.addChild(charNode);
+    if (charNode) {
+      if (charNode._avatar) {
+        // plain sprites straight into the camera layer; no wrapper container
+        cam.addChild(charNode.body);
+        if (charNode.accent) cam.addChild(charNode.accent);
+      } else {
+        cam.addChild(charNode);
+      }
+    }
 
     var objects = [];
     for (var i = 0; i < shot.objects.length; i++) {
@@ -525,7 +540,7 @@
     }
     var ch = rootOuter._char;
     if (ch) {
-      if (window.AvatarRig && window.AvatarRig.update && ch._rigged) {
+      if (window.AvatarRig && window.AvatarRig.update && ch._avatar) {
         window.AvatarRig.update(ch, t, level, dt);
       } else if (ch._body) {
         var body = ch._body;
@@ -582,6 +597,8 @@
     get canvas() { return app ? app.canvas : null; },
     get ready() { return ready; },
     get plan() { return planCache; },
+    get app() { return app; },
+    get stage() { return app ? app.stage : null; },
     assets: ASSET_BASE,
     debug: function () {
       return {
