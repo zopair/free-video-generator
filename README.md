@@ -2,9 +2,23 @@
 
 استوديو فيديو عربي يعمل بالكامل داخل المتصفح: تكتب السكريبت، تختار قالباً، وتصدّر فيديو جاهز للنشر — بلا خادم، بلا مفاتيح مدفوعة، وبلا رفع أي شيء إلى الإنترنت.
 
-**التطبيق الحي:** https://zopair.github.io/free-video-generator/
+**التطبيق الحي (ويب):** https://zopair.github.io/free-video-generator/
+
+**تحميل تطبيق أندرويد (APK):** https://github.com/zopair/free-video-generator/releases/latest/download/free-video-generator.apk
+
+> التثبيت على أندرويد: نزّل الـ APK من الرابط أعلاه، اضغط عليه، ولو ظهر تحذير «تثبيت من مصدر غير معروف» اسمح به من إعدادات المتصفح/الملفات ثم أكمل التثبيت. التطبيق يعمل بدون إنترنت بعد التثبيت، ويحفظ الفيديو في مجلد Movies/ بصيغة MP4 مع إشعار بالمسار.
 
 ---
+
+## تطبيق أندرويد (APK)
+
+النسخة الأصلية غلاف [Capacitor 7](https://github.com/ionic-team/capacitor) (MIT) حول نفس ملفات الويب، بمعرّف `com.zopair.freevideogenerator`، وأيقونات adaptive وشاشة بداية بالأسود الداكن، وصلاحيات `RECORD_AUDIO` و`READ_MEDIA_VIDEO`/`WRITE_EXTERNAL_STORAGE` (لأندرويد 9 وأقدم).
+
+داخل التطبيق يظهر زر «حفظ في استوديو الهاتف» بدل زر التحميل، ويُحفظ الفيديو في `Movies/` عبر MediaStore (إضافة أصلية في `MediaSaverPlugin.java`) مع إشعار بمسار الحفظ. زر «تحميل التطبيق للأندرويد» في صفحة الويب يختفي تلقائياً داخل نسخة الأندرويد.
+
+**البناء:** `.github/workflows/build-android-apk.yml` يعمل يدوياً فقط (`workflow_dispatch`)، ويحتاج أربعة أسرار في الريبو: `KEYSTORE_BASE64` و`KEYSTORE_PASSWORD` و`KEY_ALIAS` و`KEY_PASSWORD`. مفتاح التوقيع نفسه غير موجود في المستودع ولا في أي ملف عام — بدونه لا يمكن إصدار تحديثات لنفس التطبيق، فاحتفظ به.
+
+ملفات البناء في جذر المستودع: `package.json`, `capacitor.config.json`, `android-manifest.xml`, `MediaSaverPlugin.java`, `MainActivity.java`, `make-android-assets.py`, `patch-gradle-signing.py`.
 
 ## المميزات
 

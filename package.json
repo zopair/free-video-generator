@@ -1,0 +1,17 @@
+{
+  "name": "free-video-generator",
+  "version": "1.0.0",
+  "private": true,
+  "description": "توليد فيديوهات مجانا — Arabic PWA video studio, wrapped as a native Android app with Capacitor",
+  "scripts": {
+    "android:add": "cap add android",
+    "android:sync": "cap sync android",
+    "android:build": "cd android && ./gradlew assembleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.0.0",
+    "@capacitor/cli": "^7.0.0",
+    "@capacitor/core": "^7.0.0",
+    "@capacitor/splash-screen": "^7.0.0"
+  }
+}

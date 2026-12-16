@@ -57,7 +57,11 @@
       musicOn: 'موسيقى',
       musicOff: 'بدون موسيقى',
       quality: 'جودة التصدير',
-      qualityHint: 'أقل دقة = تصدير أسرع وأخف على الأجهزة الضعيفة'
+      qualityHint: 'أقل دقة = تصدير أسرع وأخف على الأجهزة الضعيفة',
+      downloadApk: 'تحميل التطبيق للأندرويد (APK)',
+      downloadApkNote: 'نسخة أصلية تُثبَّت على الهاتف وتعمل بدون متصفح',
+      saveNative: 'حفظ في استوديو الهاتف',
+      savedTo: 'تم الحفظ في'
     },
     en: {
       appTitle: 'Free Video Generator',
@@ -115,7 +119,11 @@
       musicOn: 'Music',
       musicOff: 'No music',
       quality: 'Export quality',
-      qualityHint: 'Lower resolution exports faster and is lighter on slower phones'
+      qualityHint: 'Lower resolution exports faster and is lighter on slower phones',
+      downloadApk: 'Download the Android app (APK)',
+      downloadApkNote: 'A native build that installs on your phone and runs without a browser',
+      saveNative: 'Save to phone gallery',
+      savedTo: 'Saved to'
     }
   };
 

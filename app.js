@@ -36,6 +36,48 @@
   let voiceBusy = false;
 
   const $ = (id) => document.getElementById(id);
+
+  /* ---------- native (Capacitor) detection ---------- */
+  const NATIVE = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+
+  function nativePlugin(name) {
+    const C = window.Capacitor;
+    if (!C) return null;
+    if (C.Plugins && C.Plugins[name]) return C.Plugins[name];
+    if (typeof C.registerPlugin === 'function') {
+      try { return C.registerPlugin(name); } catch (e) { /* not registered */ }
+    }
+    return null;
+  }
+
+  async function blobToBase64(blob) {
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    let bin = '';
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function saveNativeVideo(blob, name) {
+    const plugin = nativePlugin('MediaSaver');
+    if (!plugin) return false;
+    try {
+      const base64 = await blobToBase64(blob);
+      const res = await plugin.save({
+        fileName: name,
+        mimeType: blob.type || 'video/mp4',
+        base64,
+        folder: 'Movies'
+      });
+      toast(t('savedTo') + ': ' + (res && res.path ? res.path : 'Movies/' + name));
+      return true;
+    } catch (err) {
+      toast(t('exportFailed') + (err && err.message ? ' (' + err.message + ')' : ''));
+      return false;
+    }
+  }
   const canvas = $('stage');
   const ctx = canvas.getContext('2d', { alpha: false });
 
@@ -394,7 +436,10 @@
       fill.style.width = '100%';
       text.textContent = '100%';
       const shareBtn = $('btnShare');
-      if (data.canShare) {
+      if (NATIVE) {
+        shareBtn.textContent = '⬇ ' + t('saveNative');
+        shareBtn.onclick = () => saveNativeVideo(data.blob, data.name);
+      } else if (data.canShare) {
         shareBtn.textContent = t('share');
         shareBtn.onclick = async () => {
           try { await window.Exporter.share(data.blob, data.name, t('appTitle')); } catch (e) { /* user cancelled */ }
@@ -465,6 +510,11 @@
 
   /* ---------------- install + SW + network ---------------- */
   function setupInstall() {
+    if (NATIVE) {
+      $('btnInstall').hidden = true;
+      $('apkLink').hidden = true;
+      return;
+    }
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       installEvent = e;
@@ -490,6 +540,7 @@
   }
 
   function setupSW() {
+    if (NATIVE) return;
     if (!('serviceWorker' in navigator)) return;
     if (location.protocol !== 'https:' && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') return;
     window.addEventListener('load', () => {
