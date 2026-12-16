@@ -89,17 +89,25 @@
   }
 
   /* ---------------- payment sheet ---------------- */
+  const APK_URL = 'https://github.com/zopair/free-video-generator/releases/latest/download/free-video-generator.apk';
   const PAY = {
     instapay: [
-      ['alyzopairalymisr@instapay', 'https://ipn.eg/S/alyzopairalymisr/instapay/0aiFUT'],
-      ['alyzopairalyahly@instapay', 'https://ipn.eg/S/alyzopairalyahly/instapay/0DWvBO'],
-      ['alyzopairalycairo@instapay', 'https://ipn.eg/S/alyzopairalycairo/instapay/1Pehg5']
+      ['بنك مصر', 'alyzopairalymisr@instapay', 'https://ipn.eg/S/alyzopairalymisr/instapay/0aiFUT'],
+      ['البنك الأهلي', 'alyzopairalyahly@instapay', 'https://ipn.eg/S/alyzopairalyahly/instapay/0DWvBO'],
+      ['بنك القاهرة', 'alyzopairalycairo@instapay', 'https://ipn.eg/S/alyzopairalycairo/instapay/1Pehg5']
     ],
     instapayPhone: '01278310493',
     orange: ['01213947453', '01212707164'],
-    orangeUssd: '*7115#',
+    ussd: '*7115#',
     whatsapp: '201278310493'
   };
+
+  function isNative() {
+    const cap = window.Capacitor;
+    if (!cap) return false;
+    try { if (typeof cap.isNativePlatform === 'function') return cap.isNativePlatform(); } catch (e) {}
+    return !!(cap.Plugins && cap.Plugins.DeviceId);
+  }
 
   function el(tag, cls, text) {
     const e = document.createElement(tag);
@@ -108,56 +116,127 @@
     return e;
   }
 
+  function toast(text) {
+    let t = document.getElementById('licToast');
+    if (!t) {
+      t = el('div', 'lic-toast', text);
+      t.id = 'licToast';
+      document.body.appendChild(t);
+    }
+    t.textContent = text;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove('show'), 2200);
+  }
+
+  function copyText(text, okMsg) {
+    const done = () => toast(okMsg || 'تم النسخ');
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(done, done);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        done();
+      }
+    } catch (e) { done(); }
+  }
+
+  function buildPay(container) {
+    container.textContent = '';
+
+    // InstaPay
+    const ipTitle = el('div', 'lic-label', 'إنستاباي (InstaPay)');
+    container.appendChild(ipTitle);
+    PAY.instapay.forEach(([bank, alias, link]) => {
+      const card = el('div', 'pay-card');
+      card.appendChild(el('div', 'pay-title', 'InstaPay · ' + bank));
+      card.appendChild(el('div', 'pay-sub', alias));
+      const row = el('div', 'pay-actions');
+      const open = el('a', 'pay-btn primary', 'تحويل مباشر ↗');
+      open.href = link; open.target = '_blank'; open.rel = 'noopener';
+      const cp = el('button', 'pay-btn', 'نسخ العنوان');
+      cp.type = 'button';
+      cp.addEventListener('click', () => copyText(alias, 'تم نسخ العنوان'));
+      row.append(open, cp);
+      card.appendChild(row);
+      container.appendChild(card);
+    });
+
+    const phoneCard = el('div', 'pay-card');
+    phoneCard.appendChild(el('div', 'pay-title', 'إنستاباي على رقم الهاتف'));
+    phoneCard.appendChild(el('div', 'pay-sub', PAY.instapayPhone));
+    const phoneRow = el('div', 'pay-actions');
+    const phoneCopy = el('button', 'pay-btn primary', 'نسخ الرقم');
+    phoneCopy.type = 'button';
+    phoneCopy.addEventListener('click', () => copyText(PAY.instapayPhone, 'تم نسخ الرقم'));
+    phoneRow.appendChild(phoneCopy);
+    phoneCard.appendChild(phoneRow);
+    container.appendChild(phoneCard);
+
+    // Orange Cash — a separate card per number, each with its own copy + USSD buttons
+    container.appendChild(el('div', 'lic-label', 'أورانج كاش (Orange Cash)'));
+    PAY.orange.forEach((num, idx) => {
+      const card = el('div', 'pay-card');
+      card.appendChild(el('div', 'pay-title', 'Orange Cash · الرقم ' + (idx + 1)));
+      card.appendChild(el('div', 'pay-sub', num));
+      const row = el('div', 'pay-actions');
+      const cp = el('button', 'pay-btn', 'نسخ الرقم');
+      cp.type = 'button';
+      cp.addEventListener('click', () => copyText(num, 'تم نسخ الرقم'));
+      const ussd = el('a', 'pay-btn primary', 'تحويل مباشر (tel:' + PAY.ussd + ')');
+      ussd.href = 'tel:' + encodeURIComponent(PAY.ussd);
+      row.append(cp, ussd);
+      card.appendChild(row);
+      container.appendChild(card);
+    });
+
+    // WhatsApp activation
+    const wa = el('a', 'pay-btn wa', 'واتساب لتفعيل الاشتراك');
+    const text = 'مرحبا، عايز أشترك في Free Video Studio شهر بـ145 جنيه.\nكود الجهاز: ' + (state.deviceId || '');
+    wa.href = 'https://wa.me/' + PAY.whatsapp + '?text=' + encodeURIComponent(text);
+    wa.target = '_blank'; wa.rel = 'noopener';
+    container.appendChild(wa);
+  }
+
   async function openSheet() {
     await init();
     const sheet = document.getElementById('licSheet');
     const dev = document.getElementById('licDevice');
+    const devNote = document.getElementById('licDeviceNote');
+    const inputBlock = document.getElementById('licInputBlock');
+    const webBlock = document.getElementById('licWebBlock');
     const msg = document.getElementById('licMsg');
-    if (dev) dev.textContent = state.deviceId || '…';
-    if (msg) { msg.textContent = state.licensed ? 'النسخة مفعّلة على هذا الجهاز' : (state.trialUsed ? 'تم استخدام النسخة المجانية' : ''); msg.className = 'lic-msg ' + (state.licensed ? 'ok' : ''); }
-    const pay = document.getElementById('licPay');
-    if (pay && !pay.childElementCount) {
-      PAY.instapay.forEach(([alias, link]) => {
-        const a = el('a', '', 'InstaPay · ' + alias);
-        a.href = link; a.target = '_blank'; a.rel = 'noopener';
-        a.appendChild(el('span', '', 'فتح ↗'));
-        pay.appendChild(a);
-      });
-      const ph = el('button', '', 'InstaPay على رقم ' + PAY.instapayPhone);
-      ph.type = 'button';
-      ph.addEventListener('click', () => copy(PAY.instapayPhone));
-      pay.appendChild(ph);
-      PAY.orange.forEach((num) => {
-        const b = el('button', '', 'Orange Cash · ' + num);
-        b.type = 'button';
-        b.addEventListener('click', () => copy(num));
-        pay.appendChild(b);
-      });
-      const ussd = el('a', '', 'شحن Orange · ' + PAY.orangeUssd);
-      ussd.href = 'tel:' + encodeURIComponent(PAY.orangeUssd);
-      pay.appendChild(ussd);
-      const wa = el('a', 'wa', 'واتساب لتفعيل الاشتراك');
-      const text = 'مرحبا، عايز أشترك في Free Video Studio شهر بـ145 جنيه.\nكود الجهاز: ' + (state.deviceId || '');
-      wa.href = 'https://wa.me/' + PAY.whatsapp + '?text=' + encodeURIComponent(text);
-      wa.target = '_blank'; wa.rel = 'noopener';
-      pay.appendChild(wa);
-    }
-    if (sheet) sheet.hidden = false;
-  }
+    const native = isNative();
 
-  function copy(text) {
-    const done = () => { const m = document.getElementById('licMsg'); if (m) { m.textContent = 'تم النسخ: ' + text; m.className = 'lic-msg ok'; } };
-    try {
-      if (navigator.clipboard) navigator.clipboard.writeText(text).then(done, done);
-      else done();
-    } catch (e) { done(); }
+    if (dev) dev.textContent = state.deviceId || '…';
+    if (native) {
+      if (devNote) devNote.textContent = 'هذا هو كود جهازك الدائم — انسخه وأرسله على واتساب بعد التحويل.';
+      if (inputBlock) inputBlock.hidden = false;
+      if (webBlock) webBlock.hidden = true;
+    } else {
+      if (devNote) devNote.textContent = '';
+      if (inputBlock) inputBlock.hidden = true;
+      if (webBlock) webBlock.hidden = false;
+    }
+    if (msg) {
+      msg.textContent = state.licensed ? 'النسخة مفعّلة على هذا الجهاز' : (state.trialUsed ? 'تم استخدام النسخة المجانية' : '');
+      msg.className = 'lic-msg ' + (state.licensed ? 'ok' : '');
+    }
+    const pay = document.getElementById('licPay');
+    if (pay) buildPay(pay);
+    if (sheet) sheet.hidden = false;
   }
 
   function setup() {
     const close = document.getElementById('licClose');
     if (close) close.addEventListener('click', () => { document.getElementById('licSheet').hidden = true; });
     const copyBtn = document.getElementById('licCopy');
-    if (copyBtn) copyBtn.addEventListener('click', async () => copy(await deviceId()));
+    if (copyBtn) copyBtn.addEventListener('click', async () => copyText(await deviceId(), 'تم نسخ كود الجهاز'));
     const go = document.getElementById('licGo');
     if (go) go.addEventListener('click', async () => {
       const input = document.getElementById('licInput');
@@ -175,7 +254,7 @@
     init();
   }
 
-  window.License = { init, deviceId, activate, canExport, markTrial, openSheet, state, hmacCode };
+  window.License = { init, deviceId, activate, canExport, markTrial, openSheet, isNative, state, hmacCode };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup);
   else setup();
 })();
