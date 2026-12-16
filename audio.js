@@ -15,6 +15,18 @@
   let sceneStarts = [];
   let startedAt = 0;
   let recordedBuffer = null;
+  let analyser = null;
+  let voiceAnalyser = null;
+  let levelSmooth = 0;
+  let levelPeak = 0;
+  let levelLastT = 0;
+  const sceneVoices = new Map();
+  const VOICES = {
+    narrator: { detune: -80, type: 'peaking', freq: 1800, q: 1, gain: 1.0, label: 'راوي' },
+    man: { detune: -320, type: 'lowpass', freq: 3400, q: 0.7, gain: 1.0, label: 'رجل' },
+    woman: { detune: 420, type: 'highpass', freq: 170, q: 0.7, gain: 1.0, label: 'امرأة' },
+    cartoon: { detune: 760, type: 'bandpass', freq: 1500, q: 0.9, gain: 1.15, label: 'كرتوني' }
+  };
 
   const MOODS = {
     tech: {
@@ -69,6 +81,14 @@
     master.connect(ctx.destination);
     dest = ctx.createMediaStreamDestination();
     master.connect(dest);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 1024;
+    analyser.smoothingTimeConstant = 0.5;
+    master.connect(analyser);
+    voiceAnalyser = ctx.createAnalyser();
+    voiceAnalyser.fftSize = 1024;
+    voiceAnalyser.smoothingTimeConstant = 0.35;
+    voiceGain.connect(voiceAnalyser);
     return ctx;
   }
 
@@ -209,13 +229,71 @@
     if (schedTimer) { clearInterval(schedTimer); schedTimer = null; }
   }
 
-  function playVoiceBuffer(buffer, when) {
+  function playVoiceBuffer(buffer, when, voiceId) {
     if (!buffer || !ctx) return null;
     const src = ctx.createBufferSource();
     src.buffer = buffer;
-    src.connect(voiceGain);
+    voiceChain(src, voiceId || 'narrator');
     src.start(when == null ? ctx.currentTime : when);
     return src;
+  }
+
+  async function recordScene(index, seconds, onTick) {
+    const buf = await recordVoice(seconds, onTick);
+    sceneVoices.set(index, buf);
+    return buf;
+  }
+
+  function getSceneVoice(i) { return sceneVoices.get(i) || null; }
+  function hasSceneVoice(i) { return sceneVoices.has(i); }
+  function clearSceneVoice(i) { sceneVoices.delete(i); }
+  function clearSceneVoices() { sceneVoices.clear(); }
+
+  let rmsBuf = null;
+  function rmsOf(an) {
+    if (!an) return 0;
+    if (!rmsBuf || rmsBuf.length !== an.fftSize) rmsBuf = new Uint8Array(an.fftSize);
+    const buf = rmsBuf;
+    an.getByteTimeDomainData(buf);
+    let sum = 0;
+    for (let i = 0; i < buf.length; i++) {
+      const v = (buf[i] - 128) / 128;
+      sum += v * v;
+    }
+    return Math.sqrt(sum / buf.length);
+  }
+
+  /** Live audio level 0..1 driven by the actual signal on the voice bus (mic / TTS), else the full mix. */
+  function level() {
+    ensure();
+    if (!ctx) return 0;
+    let raw = rmsOf(voiceAnalyser) * 2.6;
+    if (raw < 0.02) raw = rmsOf(analyser) * 1.9;
+    const clamped = Math.max(0, Math.min(1, raw));
+    // time-based attack (~35ms) and release (~110ms) so the mouth tracks real speech
+    const now = ctx.currentTime;
+    const dt = Math.min(0.2, Math.max(0.001, now - (levelLastT || now)));
+    levelLastT = now;
+    const k = clamped > levelSmooth ? 1 - Math.exp(-dt / 0.035) : 1 - Math.exp(-dt / 0.11);
+    levelSmooth += (clamped - levelSmooth) * k;
+    if (levelSmooth > levelPeak) levelPeak = levelSmooth;
+    return Math.max(0, Math.min(1, levelSmooth));
+  }
+
+  function voiceChain(src, voiceId, target) {
+    const v = VOICES[voiceId] || VOICES.narrator;
+    const filter = ctx.createBiquadFilter();
+    filter.type = v.type;
+    filter.frequency.value = v.freq;
+    filter.Q.value = v.q;
+    if (v.type === 'peaking') filter.gain.value = 6;
+    const g = ctx.createGain();
+    g.gain.value = v.gain;
+    src.connect(filter);
+    filter.connect(g);
+    g.connect(target || voiceGain);
+    try { src.detune.value = v.detune; } catch (e) {}
+    return g;
   }
 
   async function resume() {
@@ -269,6 +347,27 @@
     stop() { if (this.supported) window.speechSynthesis.cancel(); }
   };
 
+  const TTS_VOICE = {
+    narrator: { pitch: 1.0, rate: 1.0 },
+    man: { pitch: 0.6, rate: 0.95 },
+    woman: { pitch: 1.45, rate: 1.02 },
+    cartoon: { pitch: 1.9, rate: 1.12 }
+  };
+
+  function ttsPreview(text, lang, voiceId) {
+    if (!('speechSynthesis' in window) || !text) return false;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      const v = TTS_VOICE[voiceId] || TTS_VOICE.narrator;
+      u.lang = lang === 'en' ? 'en-US' : 'ar-EG';
+      u.pitch = v.pitch;
+      u.rate = v.rate;
+      window.speechSynthesis.speak(u);
+      return true;
+    } catch (e) { return false; }
+  }
+
   /* ---------- microphone voice-over ---------- */
   async function recordVoice(seconds, onTick) {
     const streamIn = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } });
@@ -307,6 +406,7 @@
   window.AudioEngine = {
     ensure, resume, startMusic, stopMusic, setVolume, setMusicOn, stream,
     playVoiceBuffer, recordVoice, getVoiceBuffer, clearVoice, tts,
+    level, VOICES, voiceChain, recordScene, ttsPreview, getSceneVoice, hasSceneVoice, clearSceneVoice, clearSceneVoices,
     get context() { return ctx; },
     get isPlaying() { return playing; }
   };
