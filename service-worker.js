@@ -1,5 +1,5 @@
 /* توليد فيديوهات مجانا — service worker (offline-first app shell) */
-const VERSION = 'v1.0.0';
+const VERSION = 'v1.2.0';
 const CACHE = 'vfg-' + VERSION;
 const ASSETS = [
   './',
@@ -10,6 +10,8 @@ const ASSETS = [
   './i18n.js',
   './presets.js',
   './render.js',
+  './studio.js',
+  './license.js',
   './audio.js',
   './exporter.js',
   './cairo.woff2',
