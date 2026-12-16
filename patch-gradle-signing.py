@@ -2,7 +2,7 @@
 """Adds a release signing config to the generated android/app/build.gradle (idempotent)."""
 import pathlib, sys
 
-path = pathlib.Path(__file__).resolve().parent.parent / "android/app/build.gradle"
+path = pathlib.Path(__file__).resolve().parent / "android/app/build.gradle"
 src = path.read_text()
 
 if "signingConfigs" in src:

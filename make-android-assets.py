@@ -4,7 +4,7 @@ from icon-512.png, using the app's obsidian background (#0B0B0C)."""
 import os
 from PIL import Image, ImageDraw
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROOT = os.path.dirname(os.path.abspath(__file__))
 RES = os.path.join(ROOT, "android/app/src/main/res")
 SRC = os.path.join(ROOT, "icon-512.png")
 BG = (11, 11, 12, 255)
