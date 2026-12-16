@@ -15,6 +15,9 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      ANDROID_HOME: /usr/local/lib/android/sdk
+      ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +30,12 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
+      - name: Check Android SDK
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          test -d "$ANDROID_HOME" || { echo "Android SDK not found at $ANDROID_HOME" >&2; exit 1; }
+          ls "$ANDROID_HOME/platforms" | tail -2
+          ls "$ANDROID_HOME/build-tools" | tail -2
 
       - name: Install image tooling
         run: sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
