@@ -57,7 +57,7 @@ if old not in src:
     raise SystemExit("buildTypes block not found — Capacitor template changed")
 src = src.replace(old, build_types)
 import re as _re
-src = _re.sub(r"versionCode\s+\d+", "versionCode 5", src, count=1)
-src = _re.sub(r'versionName\s+"[^"]*"', 'versionName "1.3.1"', src, count=1)
+src = _re.sub(r"versionCode\s+\d+", "versionCode 6", src, count=1)
+src = _re.sub(r'versionName\s+"[^"]*"', 'versionName "1.4.0"', src, count=1)
 path.write_text(src)
-print("signing config added (v1+v2+v3), version bumped to 5 / 1.3.1")
+print("signing config added (v1+v2+v3), version bumped to 6 / 1.4.0")
