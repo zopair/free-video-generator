@@ -642,3 +642,39 @@ main { display: flex; flex-direction: column; gap: 14px; }
   .app-footer { grid-area: footer; }
   #prompt { min-height: 150px; }
 }
+
+/* ================= v1.2 — scene studio ================= */
+.types { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; }
+.types::-webkit-scrollbar { display: none; }
+.scene-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+.mini-select {
+  flex: 1 1 110px;
+  min-height: 40px;
+  background: #0e0e10;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 6px 10px;
+  font-size: 0.8rem;
+}
+.mini-select:focus { outline: none; border-color: var(--line-strong); }
+
+/* ================= v1.2 — license sheet ================= */
+.lic-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.72); z-index: 60; display: flex; align-items: flex-end; justify-content: center; }
+.lic-overlay[hidden] { display: none; }
+.lic-card { width: 100%; max-width: 520px; max-height: 92vh; overflow-y: auto; background: #101014; border: 1px solid var(--line); border-radius: 18px 18px 0 0; padding: 20px 18px 26px; position: relative; }
+.lic-card h2 { font-size: 1.1rem; margin: 0 0 6px; }
+.lic-sub { color: var(--muted); font-size: .84rem; margin: 0 0 16px; line-height: 1.5; }
+.lic-x { position: absolute; top: 12px; left: 12px; background: transparent; border: 0; color: var(--muted); font-size: 1rem; }
+.lic-block { margin-bottom: 16px; }
+.lic-label { font-size: .78rem; color: var(--muted); margin-bottom: 6px; }
+.lic-idrow { display: flex; gap: 8px; align-items: center; }
+.lic-idrow code { flex: 1; background: #0b0b0d; border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: .8rem; word-break: break-all; }
+.lic-idrow input { flex: 1; min-height: 44px; background: #0b0b0d; border: 1px solid var(--line); border-radius: 10px; color: var(--text); padding: 10px; font-size: .85rem; letter-spacing: .06em; }
+.lic-copy { min-height: 44px; padding: 0 14px; background: #1c1c22; color: var(--text); border: 1px solid var(--line); border-radius: 10px; font-size: .82rem; }
+.lic-msg { font-size: .8rem; margin-top: 8px; min-height: 1.1em; }
+.lic-msg.ok { color: #4ade80; }
+.lic-msg.err { color: #f87171; }
+.lic-pay { display: grid; gap: 8px; }
+.lic-pay a, .lic-pay button { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #15151a; color: var(--text); font-size: .84rem; text-decoration: none; }
+.lic-pay .wa { background: #1d3a2a; border-color: #2a5a3f; }
