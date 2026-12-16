@@ -34,12 +34,16 @@
     const raw = String(text || '').replace(/\s+/g, ' ').trim();
     if (!raw) return out;
     raw.split(' ').forEach((word) => {
-      let emph = false;
       let w = word;
-      if (/^\*.+\*$/.test(w)) { emph = true; w = w.slice(1, -1); }
-      else if (w.indexOf('*') === 0 && w.length > 1) { emph = true; w = w.slice(1); }
-      else if (w.lastIndexOf('*') === w.length - 1 && w.length > 1) { emph = true; w = w.slice(0, -1); }
-      if (w) out.push({ text: w, emph });
+      let emph = false;
+      let punct = '';
+      const pm = w.match(/[.,!\u061F?\u061B:\u00BB\u00AB"'\)\]]+$/);
+      if (pm) { punct = pm[0]; w = w.slice(0, -punct.length); }
+      if (w.length > 2 && w.charAt(0) === '*' && w.charAt(w.length - 1) === '*') {
+        emph = true;
+        w = w.slice(1, -1);
+      }
+      if (w) out.push({ text: w + punct, emph });
     });
     return out;
   }

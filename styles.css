@@ -531,3 +531,114 @@ input[type="range"]::-moz-range-thumb { width: 18px; height: 18px; border: none;
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* ================= v1.1 — one-prompt composer ================= */
+main { display: flex; flex-direction: column; gap: 14px; }
+
+.compose {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.field-label { font-size: 0.82rem; color: var(--muted); }
+#prompt {
+  width: 100%;
+  min-height: 118px;
+  resize: vertical;
+  background: #0e0e10;
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 14px;
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+#prompt:focus { outline: none; border-color: var(--line-strong); box-shadow: 0 0 0 3px rgba(217,190,138,0.08); }
+#prompt::placeholder { color: #6f6a61; }
+.prompt-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.prompt-foot .hint { font-size: 0.72rem; }
+
+.chips { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.chips::-webkit-scrollbar { display: none; }
+.chip-preset {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 9px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--card-2);
+  color: var(--text);
+  font-size: 0.86rem;
+  min-height: 42px;
+}
+.chip-preset[aria-pressed="true"] { border-color: var(--gold); color: var(--gold-bright); background: rgba(217,190,138,0.10); }
+.chip-preset .dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.12); }
+
+.btn-generate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 58px;
+  border-radius: 16px;
+  border: 1px solid transparent;
+  background: linear-gradient(180deg, #f3e3bf, #d9be8a 55%, #b99b64);
+  color: #191307;
+  font-size: 1.08rem;
+  font-weight: 800;
+  box-shadow: 0 12px 26px rgba(217,190,138,0.20);
+}
+.btn-generate:disabled { opacity: 0.65; }
+.btn-generate:active { transform: translateY(1px); }
+.gen-icon { font-size: 1.1rem; }
+
+.result { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.stage { width: 100%; background: #050506; border: 1px solid var(--line); border-radius: var(--radius); padding: 10px; display: flex; justify-content: center; }
+.result-actions { display: flex; gap: 10px; width: 100%; }
+.result-actions .btn-primary { flex: 1 1 auto; }
+.result-actions .btn-secondary { flex: 0 0 auto; padding-inline: 16px; }
+
+.advanced {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 0 14px;
+}
+.advanced > summary {
+  cursor: pointer;
+  list-style: none;
+  padding: 14px 0;
+  font-size: 0.88rem;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.advanced > summary::-webkit-details-marker { display: none; }
+.advanced > summary::before { content: '▸'; color: var(--gold-dim); transition: transform 0.2s ease; }
+.advanced[open] > summary::before { transform: rotate(90deg); }
+.adv-body { display: flex; flex-direction: column; gap: 14px; padding-bottom: 16px; border-top: 1px solid var(--line); padding-top: 14px; }
+.adv-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.adv-scenes { flex-direction: column; align-items: stretch; }
+.adv-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; }
+.adv-row .ratio-row { flex: 1 1 auto; }
+.adv-row .ratio { flex: 0 1 auto; min-width: 64px; min-height: 44px; padding: 8px 12px; flex-direction: row; }
+
+@media (min-width: 900px) {
+  main { display: grid; grid-template-columns: 1fr 420px; grid-template-areas: "compose result" "adv result" "notice result" "apk result" "footer result"; align-items: start; gap: 18px; }
+  .compose { grid-area: compose; }
+  .result { grid-area: result; position: sticky; top: 84px; }
+  .advanced { grid-area: adv; }
+  .notice { grid-area: notice; }
+  .apk-link { grid-area: apk; }
+  .app-footer { grid-area: footer; }
+  #prompt { min-height: 150px; }
+}
