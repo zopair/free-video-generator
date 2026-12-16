@@ -84,6 +84,12 @@
     let scheduled = 0;
     if (AudioEngine.getSceneVoice) {
       tl.forEach((seg, i) => {
+        const imported = AudioEngine.getSceneAudio ? AudioEngine.getSceneAudio(i) : null;
+        if (imported) {
+          AudioEngine.playImported(imported, base + seg.start);
+          scheduled++;
+          return;
+        }
         const buf = AudioEngine.getSceneVoice(i);
         if (buf) {
           const sc = (state.scenes && state.scenes[i]) || {};
