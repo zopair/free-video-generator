@@ -104,11 +104,14 @@
     return t;
   }
 
-  async function init(canvas, w, h) {
+  async function init(_ignored, w, h) {
     if (app || !window.PIXI) return ready;
     try {
+      // own canvas: the app's visible canvas is already bound to a 2D context
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
       app = new PIXI.Application();
-      await app.init({ canvas, width: w, height: h, backgroundAlpha: 0, antialias: true, resolution: 1, autoDensity: false, preference: 'webgl' });
+      await app.init({ canvas: cv, width: w, height: h, backgroundAlpha: 0, antialias: true, resolution: 1, autoDensity: false, preference: 'webgl' });
       W = w; H = h;
       const jobs = [];
       Object.keys(CHAR_FILES).forEach((k) => jobs.push(load(CHAR_FILES[k])));
@@ -363,7 +366,9 @@
   }
 
   window.Studio2 = {
-    init, draw, resize, get ready() { return ready; },
+    init, draw, resize,
+    get canvas() { return app ? app.canvas : null; },
+    get ready() { return ready; },
     objects: OBJECTS, backgrounds: Object.keys(BACKGROUNDS)
   };
 })();
