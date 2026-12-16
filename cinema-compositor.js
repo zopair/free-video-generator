@@ -32,8 +32,26 @@
 
   /* ---------------- textures ---------------- */
 
+  function imageFrom(url) {
+    return new Promise(function (res, rej) {
+      var img = new Image();
+      img.onload = function () { res(img); };
+      img.onerror = function () { rej(new Error('img-fail')); };
+      img.src = url;
+    });
+  }
+
   async function load(slug) {
     if (tex[slug] !== undefined) return tex[slug];
+    // embedded artwork first: no network, no MIME guesswork, ready before frame one
+    var inline = window.CINEMA_INLINE && window.CINEMA_INLINE[slug];
+    if (inline) {
+      try {
+        var img = await imageFrom(inline);
+        tex[slug] = PIXI.Texture.from(img);
+        return tex[slug];
+      } catch (e0) { /* fall through to the file paths */ }
+    }
     try {
       tex[slug] = await PIXI.Assets.load(ASSET_BASE + slug + '.webp');
     } catch (e) {
@@ -206,7 +224,9 @@
         if (node) return node;
       } catch (e) { window.__avatarErr = String(e); }
     }
-    var sp = new PIXI.Sprite(tex[shot.char] || tex.char_man || PIXI.Texture.WHITE);
+    var base = tex[shot.char] || tex.char_man;
+    if (!base) { window.__cinemaErr = 'char-texture-missing:' + shot.char; return null; }
+    var sp = new PIXI.Sprite(base);
     sp.anchor.set(0.5, 1);
     var targetH = H * 0.44;
     var ratio = sp.texture.width / sp.texture.height || 1;
@@ -238,7 +258,7 @@
     dustLayers = [d1, d2, d3];
 
     var charNode = buildCharacter(shot);
-    cam.addChild(charNode);
+    if (charNode) cam.addChild(charNode);
 
     var objects = [];
     for (var i = 0; i < shot.objects.length; i++) {

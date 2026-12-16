@@ -50,6 +50,8 @@
     box._body = body;
     box._baseH = body.height;
     box._baseW = body.width;
+    box._sx = body.scale.x;
+    box._sy = body.scale.y;
 
     var slug = ACCENTS[box._state];
     if (slug && tex[slug]) {
@@ -98,7 +100,7 @@
       sy += Math.sin(t * 1.6) * 0.010;
     }
 
-    body.scale.set(sx, sy);
+    body.scale.set((node._sx || 1) * sx, (node._sy || 1) * sy);
     body.y = 0;
     pivot.y = H0(node) * 0.82 + bob * H0(node) - bounce * H0(node);
     pivot.rotation = tilt + lean;
