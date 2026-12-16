@@ -90,7 +90,10 @@ jobs:
           chmod 600 android/keystore.jks android/keystore.properties
 
       - name: Build release APK
-        run: cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+        run: |
+          set -euo pipefail
+          printf 'systemProp.org.gradle.internal.repository.max.retries=6\nsystemProp.org.gradle.internal.repository.initial.backoff=2000\n' >> android/gradle.properties
+          cd android && chmod +x gradlew && ./gradlew assembleRelease --no-daemon
 
       - name: Verify and rename APK
         run: |
