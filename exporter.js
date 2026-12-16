@@ -28,9 +28,9 @@
 
   function bitrateFor(W, H) {
     const px = W * H;
-    if (px >= 1920 * 1080) return 14_000_000;
-    if (px >= 1080 * 1080) return 10_000_000;
-    return 5_000_000;
+    if (px >= 1920 * 1080) return 8_000_000;
+    if (px >= 1080 * 1080) return 6_000_000;
+    return 4_000_000;
   }
 
   function canvasStream(canvas, fps) {
@@ -79,8 +79,23 @@
 
     // audio starts with the first frame
     if (state.music) AudioEngine.startMusic(state.preset.music, tl.map((s) => s.start));
-    const voice = AudioEngine.getVoiceBuffer();
-    if (voice) AudioEngine.playVoiceBuffer(voice, AudioEngine.context.currentTime + 0.05);
+    // per-scene voice-over with each scene's own voice filter
+    const base = AudioEngine.context.currentTime + 0.05;
+    let scheduled = 0;
+    if (AudioEngine.getSceneVoice) {
+      tl.forEach((seg, i) => {
+        const buf = AudioEngine.getSceneVoice(i);
+        if (buf) {
+          const sc = (state.scenes && state.scenes[i]) || {};
+          AudioEngine.playVoiceBuffer(buf, base + seg.start, sc.voice || 'narrator');
+          scheduled++;
+        }
+      });
+    }
+    if (!scheduled) {
+      const voice = AudioEngine.getVoiceBuffer();
+      if (voice) AudioEngine.playVoiceBuffer(voice, base, (state.scenes[0] || {}).voice || 'narrator');
+    }
 
     let drawError = null;
     let frames = 0;
