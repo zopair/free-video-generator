@@ -4,6 +4,10 @@
     ar: {
       appTitle: 'توليد فيديوهات مجانا',
       appTagline: 'اكتب فكرتك… واخرج فيديو',
+      captions: 'كابشن متزامن',
+      bgOffice: 'مكتب', bgCity: 'مدينة ليلية', bgStudio: 'استوديو', bgSpace: 'فضاء', bgNature: 'طبيعة',
+      camZoomIn: 'زوم داخل', camZoomOut: 'زوم خارج', camPanLeft: 'تحريك يسار', camPanRight: 'تحريك يمين', camStatic: 'ثابتة',
+      charHost: 'المذيع', charGuest: 'الضيف', charNarrator: 'الراوي',
       promptLabel: 'فكرة الفيديو',
       promptPlaceholder: 'اكتب فكرة الفيديو في سطرين… مثال: ٣ نصائح تصور بيها فيديو بموبايلك، وابدأ من الضوء.',
       autoHint: 'هنقسم النص لمشاهد ونحسب المدة ونبرز الكلمة الأهم تلقائياً',
@@ -75,6 +79,10 @@
     en: {
       appTitle: 'Free Video Generator',
       appTagline: 'Type your idea… get a video',
+      captions: 'Synced captions',
+      bgOffice: 'Office', bgCity: 'City at night', bgStudio: 'Studio', bgSpace: 'Space', bgNature: 'Nature',
+      camZoomIn: 'Zoom in', camZoomOut: 'Zoom out', camPanLeft: 'Pan left', camPanRight: 'Pan right', camStatic: 'Static',
+      charHost: 'Host', charGuest: 'Guest', charNarrator: 'Narrator',
       promptLabel: 'Your video idea',
       promptPlaceholder: 'Describe your video in a line or two… e.g. 3 tips for filming with your phone, starting with light.',
       autoHint: 'Scenes, timing and the key word are handled for you',
