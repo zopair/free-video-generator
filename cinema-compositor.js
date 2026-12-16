@@ -541,6 +541,8 @@
   /* ---------------- transitions ---------------- */
 
   function startTransition(type, outgoing) {
+    // a new shot arrived before the previous transition finished: free that one too
+    if (trans && trans.prev && trans.prev !== outgoing) disposeShot(trans.prev);
     trans = { type: type, p: 0, prev: outgoing };
     if (window.AudioEngine && window.AudioEngine.sfx) { try { window.AudioEngine.sfx('whoosh'); } catch (e) { /* ignore */ } }
     if (outgoing) { outgoing._cam.alpha = 1; }
@@ -585,10 +587,7 @@
     }
 
     if (p >= 1) {
-      if (prev) {
-        if (prev.parent) prev.parent.removeChild(prev);
-        prev.destroy({ children: true });
-      }
+      if (prev) disposeShot(prev);
       if (rootOuter && rootOuter.filters) rootOuter.filters = null;
       if (rootOuter) { rootOuter.alpha = 1; rootOuter.rotation = 0; }
       trans = null;
@@ -757,12 +756,27 @@
     return null;
   }
 
+  function ownTex(outer, tx) {
+    if (!outer || !tx) return;
+    outer._owned = outer._owned || [];
+    outer._owned.push(tx);
+  }
+
+  function disposeShot(outer) {
+    if (!outer) return;
+    var list = outer._owned || [];
+    for (var i = 0; i < list.length; i++) { try { list[i].destroy(true); } catch (e) { /* ignore */ } }
+    outer._owned = [];
+    if (outer.parent) outer.parent.removeChild(outer);
+    outer.destroy({ children: true });
+  }
+
   function specText(text, opts) {
     if (!window.MGKit) return null;
     return window.MGKit.textTexture(text, opts);
   }
 
-  async function loadFigureInto(holder, spec) {
+  async function loadFigureInto(holder, spec, outer) {
     if (!window.MGKit) return;
     try {
       var poses = {};
@@ -772,11 +786,13 @@
       }
       var base = poses[spec.source.pose] || poses.idle;
       var sp = new PIXI.Sprite(base.texture);
-      sp.anchor.set(0.5, 1);
-      var k = (H * 0.50) / (base.h || 760);
+      // top anchor: the figure box is placed by its top edge, so the head can never
+      // drop out of the frame no matter how the texture is rasterised
+      sp.anchor.set(0.5, 0);
+      var k = (H * 0.48) / (base.h || 760);
       sp.scale.set(k);
       sp.x = W * 0.5;
-      sp.y = H * 0.79;
+      sp.y = H * 0.26;
       holder.removeChildren();
       holder.addChild(sp);
       window.__mgFigure = { w: sp.width, h: sp.height, y: sp.y };
@@ -785,6 +801,10 @@
       holder._baseY = sp.y;
       holder._sx = sp.scale.x;
       holder._sy = sp.scale.y;
+      if (outer) {
+        outer._owned = outer._owned || [];
+        for (var q in poses) if (poses[q] && poses[q].texture) outer._owned.push(poses[q].texture);
+      }
     } catch (e) { window.__mgErr = String(e && (e.message || e)); }
   }
 
@@ -819,7 +839,7 @@
     // 3. subject
     if (spec.template === 'character') {
       outer._figure = L.subject;
-      loadFigureInto(L.subject, spec);
+      loadFigureInto(L.subject, spec, outer);
     } else if (spec.template === 'photo') {
       var t = window.RealCinema ? window.RealCinema.textureFor(spec.i, PIXI) : null;
       if (t) {
@@ -832,19 +852,25 @@
       var slug = spec.source.object || 'rocket';
       var heroTex = tex[slug] || tex.sparkles;
       if (heroTex) {
+        // kinetic puts the mark above the headline so nothing sits behind the type
+        var heroY = spec.template === 'kinetic' ? H * 0.20 : H * 0.40;
+        var heroSize = spec.template === 'kinetic' ? W * 0.26 : W * 0.40;
+        var haloSize = spec.template === 'kinetic' ? W * 0.66 : W * 1.0;
         var halo = new PIXI.Sprite(glowTexA);
         halo.anchor.set(0.5);
-        halo.width = W * 1.0; halo.height = W * 1.0;
-        halo.x = W * 0.5; halo.y = H * 0.40;
+        halo.width = haloSize; halo.height = haloSize;
+        halo.x = W * 0.5; halo.y = heroY;
         halo.alpha = 0.35;
         halo.blendMode = 'add';
         L.subject.addChild(halo);
         var hero = new PIXI.Sprite(heroTex);
         hero.anchor.set(0.5);
-        hero.width = hero.height = W * 0.40;
-        hero.x = W * 0.5; hero.y = H * 0.40;
+        hero.width = hero.height = heroSize;
+        hero.x = W * 0.5; hero.y = heroY;
         L.subject.addChild(hero);
         outer._hero = hero;
+        outer._heroY = heroY;
+        outer._heroS = heroSize / heroTex.width;
         outer._halo = halo;
       }
     }
@@ -871,24 +897,29 @@
       badge.addChild(bg1);
       var badgeTxt = specText(spec.copy.cta, { size: Math.round(W * 0.036), color: '#ffffff', maxWidth: bw - 40, weight: '700' });
       if (badgeTxt) {
+        ownTex(outer, badgeTxt.texture);
         var bs = new PIXI.Sprite(badgeTxt.texture);
         bs.anchor.set(0.5);
         badge.addChild(bs);
       }
       badge.x = W * 0.5;
-      badge.y = H * 0.775;
+      badge.y = spec.template === 'character' ? H * 0.80 : H * 0.775;
       L.graphic.addChild(badge);
       outer._badge = badge;
     }
 
     // 5. typography
-    var titleY = spec.template === 'kinetic' ? H * 0.50 : spec.template === 'photo' ? H * 0.70 : H * 0.66;
+    var titleY = spec.template === 'kinetic' ? H * 0.36
+      : spec.template === 'photo' ? H * 0.70
+      : spec.template === 'character' ? H * 0.07
+      : H * 0.66;
     var titleSize = spec.template === 'kinetic' ? Math.round(W * 0.115) : Math.round(W * 0.078);
     var title = specText(spec.copy.title, {
       size: titleSize, color: '#ffffff', maxWidth: W * 0.86, weight: '900',
       shadow: { color: 'rgba(0,0,0,0.6)', blur: 16, y: 4 }
     });
     if (title) {
+      ownTex(outer, title.texture);
       var ts = new PIXI.Sprite(title.texture);
       ts.anchor.set(0.5, 0);
       ts.x = W * 0.5; ts.y = titleY;
@@ -899,6 +930,7 @@
     if (spec.copy.support) {
       var sup = specText(spec.copy.support, { size: Math.round(W * 0.042), color: '#dfe6ee', maxWidth: W * 0.80, weight: '600' });
       if (sup) {
+        ownTex(outer, sup.texture);
         var ss = new PIXI.Sprite(sup.texture);
         ss.anchor.set(0.5, 0);
         ss.x = W * 0.5;
@@ -910,6 +942,7 @@
     }
     var cta = specText(spec.copy.cta, { size: Math.round(W * 0.044), color: '#ffd166', maxWidth: W * 0.6, weight: '800' });
     if (cta && spec.template === 'kinetic') {
+      ownTex(outer, cta.texture);
       var cs = new PIXI.Sprite(cta.texture);
       cs.anchor.set(0.5, 0);
       cs.x = W * 0.5;
@@ -917,6 +950,24 @@
       L.typography.addChild(cs);
       outer._cta = cs;
       outer._ctaBaseY = cs.y;
+    }
+
+    // kinetic: headline, support line, divider, then the button with a safe gap
+    if (spec.template === 'kinetic') {
+      var kb = outer._support ? outer._support.y + outer._support.height
+        : outer._title ? outer._title.y + outer._title.height : H * 0.5;
+      if (outer._bar) outer._bar.y = kb + H * 0.045;
+      if (outer._cta) {
+        var minCta = (outer._bar ? outer._bar.y + H * 0.05 : kb + H * 0.09);
+        if (outer._cta.y < minCta) outer._cta.y = Math.min(H * 0.90, minCta);
+        outer._ctaBaseY = outer._cta.y;
+      }
+    }
+
+    // badge never covers the support line
+    if (outer._badge && outer._support) {
+      var lim = outer._support.y + outer._support.height + H * 0.025;
+      if (outer._badge.y < lim) outer._badge.y = Math.min(H * 0.93, lim);
     }
 
     // 6. finishing
@@ -1001,8 +1052,8 @@
     if (rootOuter._hero) {
       var ha = findAnim(spec, 'hero');
       var hk = ha ? animT(ha, timeInShot) : 1;
-      rootOuter._hero.scale.set((W * 0.40 / rootOuter._hero.texture.width) * hk);
-      rootOuter._hero.y = H * 0.40 + Math.sin(t * 1.2) * H * 0.006;
+      rootOuter._hero.scale.set((rootOuter._heroS || (W * 0.40 / rootOuter._hero.texture.width)) * hk);
+      rootOuter._hero.y = (rootOuter._heroY || H * 0.40) + Math.sin(t * 1.2) * H * 0.006;
       rootOuter._hero.alpha = Math.min(1, hk * 1.2);
       if (rootOuter._halo) rootOuter._halo.alpha = 0.25 + Math.abs(Math.sin(t * 0.9)) * 0.18;
     }
@@ -1056,7 +1107,7 @@
     }
 
     updateTransition(dtGlobal());
-    updateCaption(t - spec.start, { i: spec.i, text: spec.copy.caption, words: wordTimes(spec.copy.caption, spec.duration) }, state);
+    if (caption) { captionLayer.removeChild(caption); caption.destroy({ children: true }); caption = null; }
     app.renderer.render(app.stage);
     return true;
   }
