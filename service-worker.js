@@ -1,5 +1,5 @@
 /* توليد فيديوهات مجانا — service worker (offline-first app shell) */
-const VERSION = 'v1.7.0';
+const VERSION = 'v1.7.1';
 const CACHE = 'vfg-' + VERSION;
 const ASSETS = [
   './',
