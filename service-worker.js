@@ -1,5 +1,5 @@
 /* توليد فيديوهات مجانا — service worker (offline-first app shell) */
-const VERSION = 'v1.4.0';
+const VERSION = 'v1.8.0';
 const CACHE = 'vfg-' + VERSION;
 const ASSETS = [
   './',
@@ -11,8 +11,17 @@ const ASSETS = [
   './presets.js',
   './render.js',
   './studio.js',
+  './vendor/pixi.min.js',
+  './assets-inline.js',
+  './director.js',
+  './avatar-rig.js',
+  './cinema-compositor.js',
+  './real-cinema.js',
+  './mg-kit.js',
   './license.js',
   './audio.js',
+  './audio-engine.js',
+  './ui-controls.js',
   './exporter.js',
   './cairo.woff2',
   './amiri.woff2',

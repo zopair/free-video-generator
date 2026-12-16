@@ -143,7 +143,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         lang: state.lang, ratio: state.ratio, quality: state.quality, presetId: state.presetId,
         music: state.music, volume: state.volume, ttsRate: state.ttsRate,
-        type: state.type, captions: state.captions,
+        type: state.type, captions: state.captions, mode: state.mode || '3d', autoFetch: !!state.autoFetch,
         prompt: state.prompt, scenes: state.scenes, scenesDirty: state.scenesDirty
       }));
     } catch (e) { /* ignore */ }
@@ -188,7 +188,10 @@
       ratio: state.ratio,
       music: state.music,
       captions: state.captions,
-      lipsync: state.lipsync !== false
+      lipsync: state.lipsync !== false,
+      mode: state.mode || '3d',
+      engine: state.engine || 'mg',
+      template: state.template || ''
     };
   }
 
