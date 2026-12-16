@@ -21,6 +21,7 @@
   let levelPeak = 0;
   let levelLastT = 0;
   const sceneVoices = new Map();
+  const sceneAudios = new Map();
   const VOICES = {
     narrator: { detune: -80, type: 'peaking', freq: 1800, q: 1, gain: 1.0, label: 'راوي' },
     man: { detune: -320, type: 'lowpass', freq: 3400, q: 0.7, gain: 1.0, label: 'رجل' },
@@ -238,6 +239,26 @@
     return src;
   }
 
+  async function decodeAudio(arrayBuffer) {
+    ensure();
+    if (!ctx) throw new Error('no-audio-context');
+    return await ctx.decodeAudioData(arrayBuffer);
+  }
+
+  function setSceneAudio(index, buffer) { sceneAudios.set(index, buffer); }
+  function getSceneAudio(index) { return sceneAudios.get(index) || null; }
+  function hasSceneAudio(index) { return sceneAudios.has(index); }
+  function clearSceneAudio(index) { sceneAudios.delete(index); }
+
+  function playImported(buffer, when) {
+    if (!buffer || !ctx) return null;
+    const src = ctx.createBufferSource();
+    src.buffer = buffer;
+    src.connect(voiceGain);
+    src.start(when == null ? ctx.currentTime : when);
+    return src;
+  }
+
   async function recordScene(index, seconds, onTick) {
     const buf = await recordVoice(seconds, onTick);
     sceneVoices.set(index, buf);
@@ -267,7 +288,7 @@
   function level() {
     ensure();
     if (!ctx) return 0;
-    let raw = rmsOf(voiceAnalyser) * 2.6;
+    let raw = rmsOf(voiceAnalyser) * 4.0;
     if (raw < 0.02) raw = rmsOf(analyser) * 1.9;
     const clamped = Math.max(0, Math.min(1, raw));
     // time-based attack (~35ms) and release (~110ms) so the mouth tracks real speech
@@ -406,7 +427,8 @@
   window.AudioEngine = {
     ensure, resume, startMusic, stopMusic, setVolume, setMusicOn, stream,
     playVoiceBuffer, recordVoice, getVoiceBuffer, clearVoice, tts,
-    level, VOICES, voiceChain, recordScene, ttsPreview, getSceneVoice, hasSceneVoice, clearSceneVoice, clearSceneVoices,
+    level, VOICES, voiceChain, recordScene, ttsPreview,
+    decodeAudio, setSceneAudio, getSceneAudio, hasSceneAudio, clearSceneAudio, playImported, getSceneVoice, hasSceneVoice, clearSceneVoice, clearSceneVoices,
     get context() { return ctx; },
     get isPlaying() { return playing; }
   };
