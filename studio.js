@@ -275,7 +275,8 @@
     const t = opts.t;
     const speaking = opts.speaking;
     const scale = height / 300;
-    const breathe = Math.sin(t * 1.6 + (opts.phase || 0)) * 0.012;
+    const energy = typeof opts.energy === 'number' ? Math.max(0, Math.min(1, opts.energy)) : 0;
+    const breathe = Math.sin(t * 1.6 + (opts.phase || 0)) * (0.012 + energy * 0.018);
     const sway = Math.sin(t * 0.8 + (opts.phase || 0)) * 0.01;
 
     ctx.save();
@@ -303,7 +304,7 @@
     ctx.globalAlpha = 1;
 
     // arms
-    const gesture = speaking ? Math.sin(t * 3.2) * 0.25 : Math.sin(t * 1.1) * 0.05;
+    const gesture = (speaking ? Math.sin(t * 3.2) * (0.12 + energy * 0.42) : Math.sin(t * 1.1) * 0.05);
     [[-1, gesture], [1, -gesture * 0.6]].forEach(([side, g]) => {
       ctx.save();
       ctx.translate(side * 36, -bodyH + 16);
@@ -315,7 +316,8 @@
       ctx.restore();
     });
 
-    // neck + head
+    // neck + head (head nods with the live audio level)
+    ctx.translate(0, -energy * 3.5);
     ctx.fillStyle = c.skin;
     ctx.fillRect(-9, -bodyH - 30, 18, 24);
     ctx.beginPath(); ctx.arc(0, -bodyH - 52, headR, 0, Math.PI * 2); ctx.fill();
@@ -338,8 +340,11 @@
     ctx.beginPath(); ctx.ellipse(-11, -bodyH - 56, 3.6, 3.6 * blink, 0, 0, Math.PI * 2); ctx.fill();
     ctx.beginPath(); ctx.ellipse(11, -bodyH - 56, 3.6, 3.6 * blink, 0, 0, Math.PI * 2); ctx.fill();
 
-    // mouth (talking)
-    const open = speaking ? 2 + Math.abs(Math.sin(t * 9 + (opts.phase || 0))) * 6 : 1.5;
+    // mouth: driven by the live audio level (opts.mouth), not a random sine
+    const mouthAmt = typeof opts.mouth === 'number'
+      ? Math.max(0, Math.min(1, opts.mouth))
+      : (speaking ? Math.abs(Math.sin(t * 9 + (opts.phase || 0))) : 0);
+    const open = 1.4 + mouthAmt * 9;
     ctx.fillStyle = '#5a2b26';
     ctx.beginPath(); ctx.ellipse(0, -bodyH - 40, 7, open, 0, 0, Math.PI * 2); ctx.fill();
 
@@ -434,15 +439,17 @@
     const bgFn = BACKGROUNDS[scene.background] || bgOffice;
     bgFn(ctx, W, H, time, cam);
 
-    // characters
+    // characters — lip-sync from the real audio level
     const chars = Array.isArray(scene.characters) && scene.characters.length ? scene.characters : ['host'];
     const baseY = H * 0.79;
     const charH = H * 0.42;
+    const lvl = (state.lipsync !== false && window.AudioEngine && window.AudioEngine.level)
+      ? window.AudioEngine.level() : 0;
     if (chars.length === 1) {
-      drawCharacter(ctx, W * 0.5, baseY, charH, { id: chars[0], t: time, speaking: true, phase: 0 });
+      drawCharacter(ctx, W * 0.5, baseY, charH, { id: chars[0], t: time, speaking: true, phase: 0, mouth: lvl, energy: lvl });
     } else {
-      drawCharacter(ctx, W * 0.3, baseY, charH * 0.94, { id: chars[0], t: time, speaking: true, phase: 0, facing: 1 });
-      drawCharacter(ctx, W * 0.7, baseY, charH * 0.94, { id: chars[1] || 'guest', t: time, speaking: false, phase: 1.7, facing: -1 });
+      drawCharacter(ctx, W * 0.3, baseY, charH * 0.94, { id: chars[0], t: time, speaking: true, phase: 0, facing: 1, mouth: lvl, energy: lvl });
+      drawCharacter(ctx, W * 0.7, baseY, charH * 0.94, { id: chars[1] || 'guest', t: time, speaking: false, phase: 1.7, facing: -1, mouth: lvl * 0.15, energy: lvl * 0.4 });
     }
 
     // light / particle effects
