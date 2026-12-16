@@ -7,7 +7,8 @@
 (function () {
   'use strict';
 
-  var ASSET_BASE = 'assets/emoji3d_w/';
+  var ASSET_BASE = window.CINEMA_ASSET_BASE || 'assets/emoji3d_w/';
+  var ASSET_FALLBACK = window.CINEMA_ASSET_FALLBACK || 'assets/emoji3d/';
   var TRANS_DUR = 0.42;
 
   var app = null, ready = false, W = 1080, H = 1920;
@@ -36,7 +37,7 @@
     try {
       tex[slug] = await PIXI.Assets.load(ASSET_BASE + slug + '.webp');
     } catch (e) {
-      try { tex[slug] = await PIXI.Assets.load('assets/emoji3d/' + slug + '.png'); }
+      try { tex[slug] = await PIXI.Assets.load(ASSET_FALLBACK + slug + '.png'); }
       catch (e2) { tex[slug] = null; }
     }
     return tex[slug];
