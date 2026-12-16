@@ -111,7 +111,7 @@
       const cv = document.createElement('canvas');
       cv.width = w; cv.height = h;
       app = new PIXI.Application();
-      await app.init({ canvas: cv, width: w, height: h, backgroundAlpha: 0, antialias: true, resolution: 1, autoDensity: false, preference: 'webgl' });
+      await app.init({ canvas: cv, width: w, height: h, backgroundAlpha: 0, antialias: true, resolution: 1, autoDensity: false, preference: 'webgl', preserveDrawingBuffer: true });
       W = w; H = h;
       const jobs = [];
       Object.keys(CHAR_FILES).forEach((k) => jobs.push(load(CHAR_FILES[k])));
