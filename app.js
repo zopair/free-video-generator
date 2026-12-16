@@ -222,7 +222,11 @@
     const [w, h] = outputDims();
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
     if (state.scenes.length && window.Studio2 && window.Studio2.ready) {
-      if (window.Studio2.draw(time, appState())) return;
+      window.Studio2.resize(w, h);
+      if (window.Studio2.draw(time, appState()) && window.Studio2.canvas) {
+        ctx.drawImage(window.Studio2.canvas, 0, 0, w, h);
+        return;
+      }
     }
     if (state.scenes.length && window.Studio) window.Studio.draw(ctx, w, h, time, appState());
     else Renderer.draw(ctx, w, h, time, appState());
