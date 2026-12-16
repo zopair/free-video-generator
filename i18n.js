@@ -4,6 +4,8 @@
     ar: {
       appTitle: 'توليد فيديوهات مجانا',
       appTagline: 'اكتب فكرتك… واخرج فيديو',
+      voice_narrator: 'راوي', voice_man: 'رجل', voice_woman: 'امرأة', voice_cartoon: 'كرتوني',
+      recScene: 'تسجيل صوت المشهد', recDone: 'تم التسجيل', recFailed: 'تعذر التسجيل', ttsPreview: 'سماع الصوت',
       captions: 'كابشن متزامن',
       bgOffice: 'مكتب', bgCity: 'مدينة ليلية', bgStudio: 'استوديو', bgSpace: 'فضاء', bgNature: 'طبيعة',
       camZoomIn: 'زوم داخل', camZoomOut: 'زوم خارج', camPanLeft: 'تحريك يسار', camPanRight: 'تحريك يمين', camStatic: 'ثابتة',
@@ -79,6 +81,8 @@
     en: {
       appTitle: 'Free Video Generator',
       appTagline: 'Type your idea… get a video',
+      voice_narrator: 'Narrator', voice_man: 'Man', voice_woman: 'Woman', voice_cartoon: 'Cartoon',
+      recScene: 'Record scene voice', recDone: 'Recorded', recFailed: 'Recording failed', ttsPreview: 'Hear voice',
       captions: 'Synced captions',
       bgOffice: 'Office', bgCity: 'City at night', bgStudio: 'Studio', bgSpace: 'Space', bgNature: 'Nature',
       camZoomIn: 'Zoom in', camZoomOut: 'Zoom out', camPanLeft: 'Pan left', camPanRight: 'Pan right', camStatic: 'Static',
