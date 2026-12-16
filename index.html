@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>توليد فيديوهات مجانا</title>
+<meta name="description" content="استوديو فيديو عربي يعمل بالكامل على جهازك: سكريبت، قوالب جاهزة، وتعليق صوتي وموسيقى، وتصدير الفيديو من المتصفح بدون خادم أو مفاتيح مدفوعة.">
+<meta name="theme-color" content="#0B0B0C">
+<meta name="color-scheme" content="dark">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="فيديوهات مجانا">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="app-bar">
+  <div class="brand">
+    <img src="icon-192.png" alt="" width="34" height="34" class="brand-mark">
+    <div class="brand-text">
+      <strong data-i18n="appTitle">توليد فيديوهات مجانا</strong>
+      <span data-i18n="appTagline">استوديو فيديو يعمل على جهازك</span>
+    </div>
+  </div>
+  <div class="bar-actions">
+    <button id="btnInstall" class="btn-ghost" hidden data-i18n="install">تثبيت</button>
+    <button id="btnLang" class="btn-ghost" title="Language">EN</button>
+  </div>
+</header>
+
+<main>
+  <section class="stage-card">
+    <div class="stage" id="stageWrap">
+      <canvas id="stage" width="1080" height="1920" aria-label="preview"></canvas>
+      <div class="stage-overlay" id="stageOverlay">
+        <button class="play-big" id="btnPlayBig" aria-label="play">▶</button>
+      </div>
+      <div class="stage-badges">
+        <span class="chip" id="chipRatio">9:16</span>
+        <span class="chip" id="chipPreset">تقني</span>
+      </div>
+    </div>
+    <div class="stage-meta">
+      <span id="metaDuration">0:00</span>
+      <span class="dot">•</span>
+      <span id="metaScenes">3</span>
+      <span class="dot">•</span>
+      <span id="metaFormat">MP4</span>
+    </div>
+  </section>
+
+  <section class="panel" id="panelScript">
+    <div class="panel-head">
+      <h2><span class="step">1</span> <span data-i18n="secScript">السكريبت</span></h2>
+      <button class="btn-soft" id="btnAddScene" data-i18n="addScene">+ مشهد</button>
+    </div>
+    <div id="scenes" class="scenes"></div>
+    <div class="tts-row">
+      <button class="btn-soft" id="btnSpeak"><span aria-hidden="true">🔊</span> <span data-i18n="listen">استمع للسكريبت</span></button>
+      <label class="rate-label">
+        <span data-i18n="ttsRate">سرعة القراءة</span>
+        <input id="ttsRate" type="range" min="0.6" max="1.4" step="0.05" value="1">
+      </label>
+      <span class="hint" id="ttsHint" data-i18n="ttsHint">التعليق الصوتي للمعاينة فقط</span>
+    </div>
+  </section>
+
+  <section class="panel" id="panelPreset">
+    <div class="panel-head"><h2><span class="step">2</span> <span data-i18n="secPreset">القالب</span></h2></div>
+    <div id="presets" class="preset-grid"></div>
+  </section>
+
+  <section class="panel" id="panelRatio">
+    <div class="panel-head"><h2><span class="step">3</span> <span data-i18n="secRatio">المقاس</span></h2></div>
+    <div id="ratios" class="ratio-row"></div>
+    <div class="panel-sub">
+      <span class="sub-label" data-i18n="quality">الجودة</span>
+      <div id="quality" class="ratio-row quality-row"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="panelSound">
+    <div class="panel-head"><h2><span class="step">4</span> <span data-i18n="secSound">الصوت</span></h2></div>
+    <div class="sound-row">
+      <label class="switch-row">
+        <input type="checkbox" id="musicOn" checked>
+        <span data-i18n="music">موسيقى خلفية</span>
+      </label>
+      <label class="vol-label">
+        <span data-i18n="volume">مستوى الصوت</span>
+        <input id="volume" type="range" min="0" max="1" step="0.05" value="0.7">
+      </label>
+    </div>
+    <div class="voice-row">
+      <button class="btn-soft" id="btnRecVoice"><span aria-hidden="true">🎙️</span> <span data-i18n="recordVoice">تسجيل تعليق بصوتك</span></button>
+      <button class="btn-soft" id="btnClearVoice" hidden data-i18n="clearVoice">حذف التسجيل</button>
+      <span class="hint" id="voiceState" data-i18n="voiceNone">لا يوجد تعليق مسجّل</span>
+    </div>
+  </section>
+
+  <section class="panel notice" id="localNotice">
+    <p data-i18n="localNotice">كل المعالجة تحدث داخل متصفح هاتفك. لا يوجد خادم، ولا تُرفع نصوصك أو فيديوهاتك إلى أي مكان، ولا مفاتيح API مدفوعة.</p>
+  </section>
+
+  <footer class="app-footer">
+    <span data-i18n="footerNote">بدون خادم · بدون مفاتيح مدفوعة · يعمل أوفلاين</span>
+    <span class="ver">v1.0.0</span>
+  </footer>
+</main>
+
+<div class="action-bar" id="actionBar">
+  <button class="btn-secondary" id="btnPlay"><span aria-hidden="true">▶</span> <span data-i18n="preview">معاينة</span></button>
+  <button class="btn-primary" id="btnExport"><span data-i18n="export">توليد وتحميل الفيديو</span></button>
+</div>
+
+<div class="sheet" id="exportSheet" hidden>
+  <div class="sheet-inner">
+    <h3 id="sheetTitle" data-i18n="exporting">جاري تصدير الفيديو…</h3>
+    <div class="progress"><div class="progress-fill" id="progressFill"></div></div>
+    <p class="progress-text" id="progressText">0%</p>
+    <p class="sheet-note" id="sheetNote" data-i18n="exportNote">أبقِ الشاشة مفتوحة حتى ينتهي التصدير.</p>
+    <div class="sheet-actions">
+      <button class="btn-ghost" id="btnCancelExport" data-i18n="cancel">إلغاء</button>
+      <button class="btn-primary" id="btnShare" hidden data-i18n="share">حفظ / مشاركة</button>
+      <button class="btn-secondary" id="btnCloseSheet" hidden data-i18n="close">تم</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<script src="i18n.js"></script>
+<script src="presets.js"></script>
+<script src="render.js"></script>
+<script src="audio.js"></script>
+<script src="exporter.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
