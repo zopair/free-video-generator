@@ -207,9 +207,23 @@
     canvas.style.height = Math.round(h * scale) + 'px';
   }
 
+  let studio2Tried = false;
+  async function ensureStudio2() {
+    if (studio2Tried || !window.Studio2 || !canvas) return;
+    studio2Tried = true;
+    try {
+      const [w, h] = outputDims();
+      await window.Studio2.init(canvas, w, h);
+      if (window.Studio2.ready) { drawPoster(); }
+    } catch (e) {}
+  }
+
   function drawFrame(time) {
     const [w, h] = outputDims();
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+    if (state.scenes.length && window.Studio2 && window.Studio2.ready) {
+      if (window.Studio2.draw(time, appState())) return;
+    }
     if (state.scenes.length && window.Studio) window.Studio.draw(ctx, w, h, time, appState());
     else Renderer.draw(ctx, w, h, time, appState());
   }
@@ -649,7 +663,7 @@
       save();
       window.I18N.set(state.lang);
       $('btnLang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
-      renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes(); drawPoster();
+      renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes(); ensureStudio2(); drawPoster();
     });
     $('btnCancelExport').addEventListener('click', () => { cancelExport = true; });
     $('btnCloseSheet').addEventListener('click', () => { $('exportSheet').hidden = true; });
@@ -718,7 +732,7 @@
     $('btnLang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
     bind();
     applyCanvasSize();
-    renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes();
+    renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes(); ensureStudio2();
     drawPoster();
     setupInstall();
     setupSW();
