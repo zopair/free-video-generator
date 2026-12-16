@@ -118,7 +118,7 @@
       OBJECTS.forEach((o) => jobs.push(load(o)));
       await Promise.all(jobs);
       ready = !!(tex.char_man || tex.char_person);
-    } catch (e) { ready = false; }
+    } catch (e) { window.__s2err = (e && (e.stack || e.message)) || String(e); ready = false; }
     return ready;
   }
   async function load(slug) {
