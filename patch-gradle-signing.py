@@ -31,6 +31,9 @@ build_types = """    signingConfigs {
                 storePassword ksPass
                 keyAlias ksAlias
                 keyPassword ksKeyPass
+                enableV1Signing true
+                enableV2Signing true
+                enableV3Signing true
             }
         }
     }
@@ -54,7 +57,7 @@ if old not in src:
     raise SystemExit("buildTypes block not found — Capacitor template changed")
 src = src.replace(old, build_types)
 import re as _re
-src = _re.sub(r"versionCode\s+\d+", "versionCode 2", src, count=1)
-src = _re.sub(r'versionName\s+"[^"]*"', 'versionName "1.1.0"', src, count=1)
+src = _re.sub(r"versionCode\s+\d+", "versionCode 3", src, count=1)
+src = _re.sub(r'versionName\s+"[^"]*"', 'versionName "1.2.0"', src, count=1)
 path.write_text(src)
-print("signing config added, version bumped to 2 / 1.1.0")
+print("signing config added (v1+v2+v3), version bumped to 3 / 1.2.0")
