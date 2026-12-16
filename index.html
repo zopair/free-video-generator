@@ -17,6 +17,26 @@
 <link rel="stylesheet" href="styles.css">
 </head>
 <body>
+<div class="lic-overlay" id="licSheet" hidden>
+  <div class="lic-card" role="dialog" aria-modal="true">
+    <button type="button" class="lic-x" id="licClose" aria-label="close">✕</button>
+    <h2>تفعيل النسخة الكاملة</h2>
+    <p class="lic-sub">نسخة مجانية واحدة: فيديو 30 ثانية بجودة 1080p بدون علامة مائية. الاشتراك 145 ج.م شهريا ويعمل بدون إنترنت.</p>
+    <div class="lic-block">
+      <div class="lic-label">معرّف الجهاز</div>
+      <div class="lic-idrow"><code id="licDevice">…</code><button type="button" class="lic-copy" id="licCopy">نسخ</button></div>
+    </div>
+    <div class="lic-block">
+      <div class="lic-label">كود التفعيل</div>
+      <div class="lic-idrow"><input id="licInput" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"><button type="button" class="lic-copy" id="licGo">تفعيل</button></div>
+      <div class="lic-msg" id="licMsg"></div>
+    </div>
+    <div class="lic-block">
+      <div class="lic-label">الدفع</div>
+      <div class="lic-pay" id="licPay"></div>
+    </div>
+  </div>
+</div>
 <header class="app-bar">
   <div class="brand">
     <img src="icon-192.png" alt="" width="34" height="34" class="brand-mark">
@@ -26,6 +46,7 @@
     </div>
   </div>
   <div class="bar-actions">
+    <button id="btnLicense" class="btn-ghost">الترخيص</button>
     <button id="btnInstall" class="btn-ghost" hidden data-i18n="install">تثبيت</button>
     <button id="btnLang" class="btn-ghost" title="Language">EN</button>
   </div>
@@ -33,6 +54,7 @@
 
 <main>
   <section class="compose">
+    <div class="types" id="types" role="group" aria-label="video type"></div>
     <label class="field-label" for="prompt" data-i18n="promptLabel">فكرة الفيديو</label>
     <textarea id="prompt" rows="4" maxlength="600" data-i18n-placeholder="promptPlaceholder" placeholder="اكتب فكرة الفيديو في سطرين… مثال: ٣ نصائح تصور بيها فيديو بموبايلك، ونصيحة تبدأ بيها من الضوء."></textarea>
     <div class="prompt-foot">
@@ -73,6 +95,7 @@
         <div id="quality" class="ratio-row quality-row"></div>
       </div>
       <div class="adv-row">
+        <label class="switch-row"><input type="checkbox" id="captionsOn" checked> <span data-i18n="captions">كابشن متزامن</span></label>
         <label class="switch-row"><input type="checkbox" id="musicOn" checked> <span data-i18n="music">موسيقى خلفية</span></label>
         <label class="vol-label"><span data-i18n="volume">مستوى الصوت</span><input id="volume" type="range" min="0" max="1" step="0.05" value="0.7"></label>
       </div>
@@ -132,6 +155,8 @@
 <script src="i18n.js"></script>
 <script src="presets.js"></script>
 <script src="render.js"></script>
+<script src="studio.js"></script>
+<script src="license.js"></script>
 <script src="audio.js"></script>
 <script src="exporter.js"></script>
 <script src="app.js"></script>
