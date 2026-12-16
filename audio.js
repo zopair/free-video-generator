@@ -4,6 +4,8 @@
   let ctx = null;
   let master = null;
   let musicGain = null;
+  let musicOn = true;
+  let duck = 0;
   let voiceGain = null;
   let dest = null;
   let schedTimer = null;
@@ -334,7 +336,21 @@
   }
 
   function setMusicOn(on) {
-    if (musicGain) musicGain.gain.value = on ? 0.55 : 0.0001;
+    musicOn = !!on;
+    applyMusicGain();
+  }
+
+  // ducking: 0 = full music, 1 = music pulled down under the voice
+  function setDuck(amount) {
+    duck = Math.max(0, Math.min(1, Number(amount) || 0));
+    applyMusicGain();
+  }
+
+  function applyMusicGain() {
+    if (!musicGain) return;
+    const target = musicOn ? 0.55 * (1 - 0.62 * duck) : 0.0001;
+    try { musicGain.gain.setTargetAtTime(target, ctx.currentTime, 0.08); }
+    catch (e) { musicGain.gain.value = target; }
   }
 
   /* ---------- TTS ---------- */
@@ -375,15 +391,15 @@
     cartoon: { pitch: 1.9, rate: 1.12 }
   };
 
-  function ttsPreview(text, lang, voiceId) {
+  function ttsPreview(text, lang, voiceId, opts) {
     if (!('speechSynthesis' in window) || !text) return false;
     try {
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(text);
       const v = TTS_VOICE[voiceId] || TTS_VOICE.narrator;
       u.lang = lang === 'en' ? 'en-US' : 'ar-EG';
-      u.pitch = v.pitch;
-      u.rate = v.rate;
+      u.pitch = (opts && typeof opts.pitch === 'number') ? opts.pitch : v.pitch;
+      u.rate = (opts && typeof opts.rate === 'number') ? opts.rate : v.rate;
       window.speechSynthesis.speak(u);
       return true;
     } catch (e) { return false; }
@@ -425,7 +441,7 @@
   function clearVoice() { recordedBuffer = null; }
 
   window.AudioEngine = {
-    ensure, resume, startMusic, stopMusic, setVolume, setMusicOn, stream,
+    ensure, resume, startMusic, stopMusic, setVolume, setMusicOn, setDuck, stream,
     playVoiceBuffer, recordVoice, getVoiceBuffer, clearVoice, tts,
     level, VOICES, voiceChain, recordScene, ttsPreview,
     decodeAudio, setSceneAudio, getSceneAudio, hasSceneAudio, clearSceneAudio, playImported, getSceneVoice, hasSceneVoice, clearSceneVoice, clearSceneVoices,
