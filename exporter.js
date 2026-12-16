@@ -28,8 +28,8 @@
 
   function bitrateFor(W, H) {
     const px = W * H;
-    if (px >= 1920 * 1080) return 9_000_000;
-    if (px >= 1080 * 1080) return 7_000_000;
+    if (px >= 1920 * 1080) return 14_000_000;
+    if (px >= 1080 * 1080) return 10_000_000;
     return 5_000_000;
   }
 
@@ -83,12 +83,15 @@
     if (voice) AudioEngine.playVoiceBuffer(voice, AudioEngine.context.currentTime + 0.05);
 
     let drawError = null;
+    let frames = 0;
     await new Promise((resolve) => {
       const guard = setTimeout(resolve, (total + 6) * 1000);
       function frame() {
         try {
           const t = (performance.now() - t0) / 1000;
-          Renderer.draw(ctx, W, H, Math.min(t, total), state);
+          if (state.scenes && state.scenes.length && window.Studio) window.Studio.draw(ctx, W, H, Math.min(t, total), state);
+          else Renderer.draw(ctx, W, H, Math.min(t, total), state);
+          frames++;
           onProgress(Math.min(1, t / total), t, total);
           if (shouldCancel()) { cancelled = true; clearTimeout(guard); resolve(); return; }
           if (t >= total) { clearTimeout(guard); resolve(); return; }
@@ -119,7 +122,8 @@
     const blob = new Blob(chunks, { type: chosen.mime });
     return {
       blob, mime: chosen.mime, ext: chosen.ext, label: chosen.label,
-      duration: total, bytes: blob.size, cancelled: false
+      duration: total, bytes: blob.size, cancelled: false,
+      frames, achievedFps: Math.round((frames / Math.max(0.001, total)) * 10) / 10, bitrate: options.videoBitsPerSecond || 0
     };
   }
 
