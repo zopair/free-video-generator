@@ -147,9 +147,17 @@
         document.fonts.load('700 48px Cairo').catch(function () {});
         document.fonts.ready.then(function () { fontsReady = true; caption = null; });
       }
-      ready = true;
+
+      // preload every piece of artwork the plan can reference
+      var slugs = ['char_man', 'char_woman', 'char_person', 'char_child', 'char_older_person',
+        'handshake', 'megaphone', 'sparkles', 'speech_balloon'];
+      if (window.Director && window.Director.OBJECTS) slugs = slugs.concat(window.Director.OBJECTS);
+      await Promise.all(slugs.map(function (sl) { return load(sl); }));
+      ready = !!(tex.char_man || tex.char_person);
     } catch (e) {
       window.__cinemaErr = (e && (e.stack || e.message)) || String(e);
+      try { if (app) { app.destroy(true, { children: true }); } } catch (e2) { /* ignore */ }
+      app = null;
       ready = false;
     }
     return ready;
