@@ -678,3 +678,18 @@ main { display: flex; flex-direction: column; gap: 14px; }
 .lic-pay { display: grid; gap: 8px; }
 .lic-pay a, .lic-pay button { display: flex; justify-content: space-between; align-items: center; min-height: 46px; padding: 0 14px; border-radius: 12px; border: 1px solid var(--line); background: #15151a; color: var(--text); font-size: .84rem; text-decoration: none; }
 .lic-pay .wa { background: #1d3a2a; border-color: #2a5a3f; }
+
+/* ================= v1.3 — payments + voices ================= */
+.lic-note { font-size: .78rem; color: var(--muted); line-height: 1.6; margin-top: 8px; }
+.lic-pay { display: grid; gap: 10px; }
+.pay-card { border: 1px solid var(--line); background: #15151a; border-radius: 12px; padding: 10px 12px; display: grid; gap: 8px; }
+.pay-title { font-size: .84rem; color: var(--text); }
+.pay-sub { font-size: .78rem; color: var(--muted); word-break: break-all; }
+.pay-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.pay-btn { flex: 1 1 46%; min-height: 42px; display: flex; align-items: center; justify-content: center; gap: 6px; border-radius: 10px; border: 1px solid var(--line); background: #1c1c22; color: var(--text); font-size: .8rem; text-decoration: none; padding: 0 10px; }
+.pay-btn.primary { background: #2a2418; border-color: #4a3d22; }
+.pay-btn.wa { background: #1d3a2a; border-color: #2a5a3f; flex: 1 1 100%; min-height: 48px; font-size: .86rem; }
+.apk-btn { min-height: 48px; margin-top: 10px; }
+.lic-toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 20px); background: #1f2a1f; color: #d6f5d6; border: 1px solid #2f4a2f; padding: 10px 16px; border-radius: 12px; font-size: .82rem; opacity: 0; transition: all .2s ease; z-index: 90; pointer-events: none; }
+.lic-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.btn-small { min-height: 38px; font-size: .78rem; padding: 0 10px; }
