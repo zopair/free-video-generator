@@ -397,6 +397,34 @@
           recBtn.disabled = false;
         }
       });
+      const fileInput = document.createElement('input');
+      fileInput.type = 'file';
+      fileInput.accept = 'audio/*,.mp3,.wav,.m4a,.aac,.ogg';
+      fileInput.hidden = true;
+      const impBtn = document.createElement('button');
+      impBtn.type = 'button'; impBtn.className = 'btn-soft btn-small';
+      impBtn.textContent = t('importAudio') || 'استيراد ملف صوتي من الهاتف';
+      impBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', async () => {
+        const f = fileInput.files && fileInput.files[0];
+        if (!f || !window.AudioEngine) return;
+        impBtn.disabled = true;
+        const orig = impBtn.textContent;
+        try {
+          await window.AudioEngine.resume();
+          const buf = await window.AudioEngine.decodeAudio(await f.arrayBuffer());
+          window.AudioEngine.setSceneAudio(i, buf);
+          scene.audioName = f.name;
+          save();
+          impBtn.textContent = '✓ ' + f.name.slice(0, 22);
+          toast((t('audioLoaded') || 'تم تحميل الصوت') + ': ' + f.name);
+        } catch (e) {
+          impBtn.textContent = t('audioFailed') || 'تعذر قراءة الملف';
+        } finally {
+          impBtn.disabled = false;
+          setTimeout(() => { impBtn.textContent = orig; }, 2600);
+        }
+      });
       const ttsBtn = document.createElement('button');
       ttsBtn.type = 'button'; ttsBtn.className = 'btn-soft btn-small';
       ttsBtn.textContent = t('ttsPreview') || 'سماع الصوت';
@@ -404,7 +432,7 @@
         const line = scene.line || scene.text || '';
         if (window.AudioEngine && window.AudioEngine.ttsPreview) window.AudioEngine.ttsPreview(line, state.lang, scene.voice || 'narrator');
       });
-      vrow.append(recBtn, ttsBtn);
+      vrow.append(recBtn, ttsBtn, impBtn, fileInput);
 
       const foot = document.createElement('div');
       foot.className = 'scene-foot';
