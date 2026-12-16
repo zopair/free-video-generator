@@ -103,7 +103,85 @@
       row.appendChild(l1);
       row.appendChild(l2);
       card.appendChild(row);
+
+      if ((api.state.mode || '3d') === 'real') {
+        card.appendChild(photoRowFor(i, scene));
+      } else {
+        var old = card.querySelector('[data-uc-photo]');
+        if (old) old.remove();
+      }
     }
+  }
+
+  function addModeControl() {
+    var api = window.__vfg;
+    if (!api || !api.state || document.getElementById('modeSelect')) return;
+    var scenes = document.getElementById('scenes');
+    if (!scenes) return;
+    var host = scenes.parentNode;
+    var row = document.createElement('div');
+    row.className = 'uc-row';
+    var label = document.createElement('label');
+    label.textContent = 'نوع المشاهد';
+    var sel = makeSelect([['3d', 'رسوم 3D'], ['real', 'مشاهد واقعية (صورك)']], api.state.mode || '3d', function (v) {
+      api.state.mode = v;
+      try { localStorage.setItem('vfg.state.v2', JSON.stringify(api.state)); } catch (e) { /* ignore */ }
+      if (api.drawPoster) api.drawPoster();
+      decorateScenes();
+    });
+    sel.id = 'modeSelect';
+    label.appendChild(sel);
+    row.appendChild(label);
+
+    // automatic image fetching: off by default, needs the network
+    var label2 = document.createElement('label');
+    label2.textContent = 'جلب صور تلقائي (يحتاج إنترنت)';
+    var sel2 = makeSelect([['off', 'مقفول'], ['on', 'مفعّل']], api.state.autoFetch ? 'on' : 'off', function (v) {
+      api.state.autoFetch = v === 'on';
+      if (window.RealCinema) window.RealCinema.autoFetch = api.state.autoFetch;
+      try { localStorage.setItem('vfg.state.v2', JSON.stringify(api.state)); } catch (e) { /* ignore */ }
+      if (api.state.autoFetch) {
+        if (window.AudioEngine && window.AudioEngine.notify) {
+          window.AudioEngine.notify('الجلب التلقائي محتاج إنترنت. الصور اللي بتختارها من هاتفك بتشتغل أوفلاين 100%.');
+        }
+      }
+    });
+    sel2.id = 'autoFetchSelect';
+    label2.appendChild(sel2);
+    row.appendChild(label2);
+
+    host.insertBefore(row, scenes);
+  }
+
+  function photoRowFor(i, scene) {
+    var row = document.createElement('div');
+    row.className = 'uc-row';
+    row.setAttribute('data-uc-photo', '1');
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn-soft btn-small';
+    var has = window.RealCinema && window.RealCinema.has(i);
+    btn.textContent = has ? 'تغيير صورة المشهد ✓' : 'اختر صورة من الهاتف';
+    var input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'image/*';
+    input.style.display = 'none';
+    input.addEventListener('change', function () {
+      var f = input.files && input.files[0];
+      if (!f) return;
+      var fr = new FileReader();
+      fr.onload = function () {
+        if (window.RealCinema) window.RealCinema.setPhoto(i, String(fr.result));
+        btn.textContent = 'تغيير صورة المشهد ✓';
+        var api = window.__vfg;
+        if (api && api.drawPoster) api.drawPoster();
+      };
+      fr.readAsDataURL(f);
+    });
+    btn.addEventListener('click', function () { input.click(); });
+    row.appendChild(btn);
+    row.appendChild(input);
+    return row;
   }
 
   function addStyleControl() {
@@ -139,6 +217,7 @@
       }
       clearInterval(timer);
       addStyleControl();
+      addModeControl();
       decorateScenes();
       var wrap = document.getElementById('scenes');
       if (wrap && window.MutationObserver) {

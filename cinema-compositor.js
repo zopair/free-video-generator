@@ -249,6 +249,106 @@
     return box;
   }
 
+  /* ---------------- realistic mode ---------------- */
+
+  function coverFit(sp) {
+    var tw = sp.texture.width || 0, th = sp.texture.height || 0;
+    if (tw < 2 || th < 2) { sp._fit = 1; sp.anchor.set(0.5); sp.x = W / 2; sp.y = H / 2; return; }
+    var k = Math.max(W / tw, H / th);
+    sp.anchor.set(0.5);
+    sp.scale.set(k);
+    sp._fit = k;
+    sp.x = W / 2; sp.y = H / 2;
+  }
+
+  function buildCard(kind, index) {
+    var c = new PIXI.Container();
+    var w = W * 0.52, h = H * 0.075;
+    var g = new PIXI.Graphics();
+    g.roundRect(-w / 2, -h / 2, w, h, h * 0.28)
+      .fill({ color: 0x0a0e16, alpha: 0.82 })
+      .stroke({ width: Math.max(2, W * 0.002), color: kind.tone, alpha: 0.75 });
+    c.addChild(g);
+    var dot = new PIXI.Graphics();
+    dot.circle(-w / 2 + h * 0.5, 0, h * 0.20).fill({ color: kind.tone, alpha: 1 });
+    c.addChild(dot);
+    var t1 = new PIXI.Text({
+      text: kind.title,
+      style: { fontFamily: 'Cairo', fontSize: Math.round(W * 0.030), fontWeight: '700', fill: 0xffffff }
+    });
+    t1.anchor.set(1, 0.5);
+    t1.x = w / 2 - h * 0.28;
+    t1.y = -h * 0.16;
+    c.addChild(t1);
+    var t2 = new PIXI.Text({
+      text: kind.body,
+      style: { fontFamily: 'Cairo', fontSize: Math.round(W * 0.026), fontWeight: '600', fill: kind.tone }
+    });
+    t2.anchor.set(1, 0.5);
+    t2.x = w / 2 - h * 0.28;
+    t2.y = h * 0.20;
+    c.addChild(t2);
+    c.x = W * 0.5;
+    c.y = H * (0.24 + index * 0.11);
+    c.scale.set(0.01);
+    c.alpha = 0;
+    return c;
+  }
+
+  function buildRealShot(shot, state) {
+    var outer = new PIXI.Container();
+    var cam = new PIXI.Container();
+    outer.addChild(cam);
+
+    var texReal = window.RealCinema ? window.RealCinema.textureFor(shot.i, PIXI) : null;
+    if (texReal) {
+      var photo = new PIXI.Sprite(texReal);
+      coverFit(photo);
+      cam.addChild(photo);
+      outer._photo = photo;
+    } else {
+      // no photo for this scene yet: show the gradient so the frame is never blank
+      var bg = new PIXI.Sprite(bgTexture(shot.bgKind, W, H));
+      bg.width = W; bg.height = H;
+      cam.addChild(bg);
+      outer._photo = null;
+    }
+
+    // warm grade + soft light pass
+    var warm = new PIXI.Graphics();
+    warm.rect(0, 0, W, H).fill({ color: 0xff9a4d, alpha: 0.10 });
+    warm.blendMode = 'overlay';
+    cam.addChild(warm);
+    outer._warm = warm;
+
+    var light = new PIXI.Sprite(glowTexA);
+    light.width = W * 1.1; light.height = H * 0.7;
+    light.x = W * 0.2; light.y = H * 0.05;
+    light.alpha = 0.10;
+    light.blendMode = 'add';
+    cam.addChild(light);
+
+    var vig = new PIXI.Sprite(vignetteTex);
+    vig.width = W; vig.height = H;
+    cam.addChild(vig);
+
+    var cards = [];
+    var kinds = window.RealCinema ? window.RealCinema.cardsFor(shot.text) : [];
+    for (var i = 0; i < kinds.length; i++) {
+      var card = buildCard(kinds[i], i);
+      cam.addChild(card);
+      cards.push({ node: card, at: 0.22 + i * 0.18 });
+    }
+
+    outer._cam = cam;
+    outer._char = null;
+    outer._objects = [];
+    outer._cards = cards;
+    outer._shot = shot;
+    outer._real = true;
+    return outer;
+  }
+
   function buildShot(shot) {
     var outer = new PIXI.Container();
     var cam = new PIXI.Container();
@@ -514,8 +614,8 @@
     if (!hit) return false;
     var shot = hit.shot;
 
-    if (!curShot || curShot.i !== shot.i || !rootOuter) {
-      var next = buildShot(shot);
+    if (!curShot || curShot.i !== shot.i || !rootOuter || (!!rootOuter._real !== (state.mode === 'real'))) {
+      var next = state.mode === 'real' ? buildRealShot(shot, state) : buildShot(shot);
       app.stage.addChildAt(next, 0);
       var outgoing = rootOuter;
       rootOuter = next;
@@ -532,6 +632,40 @@
     if (hit.local < 0.10) shake += Math.sin(t * 52) * (0.10 - hit.local) * W * 0.010;
     applyCamera(rootOuter._cam, { s: camC.s, x: camC.x, y: camC.y });
     rootOuter._cam.x += shake;
+
+    // realistic mode: Ken Burns push / pan and floating cards
+    if (rootOuter._real) {
+      var p = hit.local;
+      var e = easeInOut(p);
+      var ph = rootOuter._photo;
+      if (ph) {
+        var move = shot.camera;
+        var z = 1.04 + e * 0.10;
+        var dx = 0, dy = 0;
+        if (move === 'panLeft') { dx = (0.5 - e) * W * 0.05; z = 1.12; }
+        else if (move === 'panRight') { dx = (e - 0.5) * W * 0.05; z = 1.12; }
+        else if (move === 'zoomOut') { z = 1.16 - e * 0.10; }
+        else if (move === 'orbit') { dx = Math.sin(e * Math.PI) * W * 0.02; dy = Math.cos(e * Math.PI) * H * 0.01; }
+        ph.scale.set((ph._fit || 1) * z);
+        ph.x = W / 2 + dx;
+        ph.y = H / 2 + dy;
+      }
+      var cards = rootOuter._cards || [];
+      for (var ci = 0; ci < cards.length; ci++) {
+        var cd = cards[ci];
+        var lp = hit.local - cd.at;
+        if (lp < 0) { cd.node.alpha = 0; cd.node.scale.set(0.01); continue; }
+        var k = Math.min(1, lp / 0.32);
+        var back = 1 + 0.16 * Math.sin(k * Math.PI);
+        cd.node.scale.set(k * back);
+        cd.node.alpha = Math.min(1, k * 1.6);
+        cd.node.y = H * (0.24 + ci * 0.11) + Math.sin(t * 1.4 + ci) * H * 0.004;
+      }
+      updateTransition(dt);
+      updateCaption(t - shot.start, shot, state);
+      app.renderer.render(app.stage);
+      return true;
+    }
 
     // character animation
     var level = 0;
