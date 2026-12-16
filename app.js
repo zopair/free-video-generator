@@ -41,8 +41,7 @@
 
   const QUALITIES = [
     { id: '1080', height: 1920, label: '1080p' },
-    { id: '720', height: 1280, label: '720p' },
-    { id: '540', height: 960, label: '540p' }
+    { id: '720', height: 1280, label: '720p' }
   ];
   const RATIOS = [
     { id: '9:16', label: '9:16' },
@@ -51,7 +50,7 @@
   ];
 
   const state = {
-    lang: 'ar', ratio: '9:16', quality: '1080', presetId: 'tech', type: 'story', captions: true,
+    lang: 'ar', ratio: '9:16', quality: '1080', presetId: 'tech', type: 'story', captions: true, lipsync: true,
     music: true, volume: 0.7, ttsRate: 1,
     prompt: '', scenes: [], scenesDirty: false
   };
@@ -116,6 +115,13 @@
     return Math.min(6.5, Math.max(1.8, Math.round(d * 10) / 10));
   }
 
+  function voiceFor(type, i) {
+    if (type === 'dialogue') return i % 2 === 0 ? 'man' : 'woman';
+    if (type === 'ad') return 'woman';
+    if (type === 'tutorial') return 'man';
+    return 'narrator';
+  }
+
   function buildScenes(prompt, type) {
     const look = TYPE_LOOK[type] || TYPE_LOOK.story;
     return splitSentences(prompt).map((p, i) => ({
@@ -126,6 +132,7 @@
       characters: look.chars[i % look.chars.length],
       camera: look.cams[i % look.cams.length],
       effect: look.fx[i % look.fx.length],
+      voice: voiceFor(type, i),
       duration: durationFor(p)
     }));
   }
@@ -174,12 +181,14 @@
         line: s.line || s.text || '', text: s.text || s.line || '',
         background: s.background || 'office', characters: s.characters || ['host'],
         camera: s.camera || 'zoomIn', effect: s.effect || 'light',
+        voice: s.voice || 'narrator',
         duration: s.duration
       })),
       preset: window.getPreset(state.presetId),
       ratio: state.ratio,
       music: state.music,
-      captions: state.captions
+      captions: state.captions,
+      lipsync: state.lipsync !== false
     };
   }
 
@@ -360,6 +369,43 @@
         })
       );
 
+      const vrow = document.createElement('div');
+      vrow.className = 'scene-controls';
+      vrow.append(
+        selectEl(Object.keys(window.AudioEngine ? window.AudioEngine.VOICES : { narrator: 1, man: 1, woman: 1, cartoon: 1 }).map((k) => [k, t('voice_' + k) || k]), scene.voice || 'narrator', (v) => {
+          scene.voice = v; save();
+        })
+      );
+      const recBtn = document.createElement('button');
+      recBtn.type = 'button'; recBtn.className = 'btn-soft btn-small';
+      recBtn.textContent = t('recScene') || 'تسجيل صوت المشهد';
+      recBtn.addEventListener('click', async () => {
+        if (!window.AudioEngine) return;
+        recBtn.disabled = true;
+        const orig = recBtn.textContent;
+        try {
+          await window.AudioEngine.resume();
+          await window.AudioEngine.recordScene(i, Math.max(1, Number(scene.duration) || 2), (pr) => {
+            recBtn.textContent = Math.round(pr * 100) + '%';
+          });
+          recBtn.textContent = t('recDone') || 'تم التسجيل';
+          setTimeout(() => { recBtn.textContent = orig; }, 1500);
+        } catch (e) {
+          recBtn.textContent = t('recFailed') || 'تعذر التسجيل';
+          setTimeout(() => { recBtn.textContent = orig; }, 2000);
+        } finally {
+          recBtn.disabled = false;
+        }
+      });
+      const ttsBtn = document.createElement('button');
+      ttsBtn.type = 'button'; ttsBtn.className = 'btn-soft btn-small';
+      ttsBtn.textContent = t('ttsPreview') || 'سماع الصوت';
+      ttsBtn.addEventListener('click', () => {
+        const line = scene.line || scene.text || '';
+        if (window.AudioEngine && window.AudioEngine.ttsPreview) window.AudioEngine.ttsPreview(line, state.lang, scene.voice || 'narrator');
+      });
+      vrow.append(recBtn, ttsBtn);
+
       const foot = document.createElement('div');
       foot.className = 'scene-foot';
       const range = document.createElement('input');
@@ -374,7 +420,7 @@
         save(); drawPoster();
       });
       foot.append(range, val);
-      card.append(head, ta, row, foot);
+      card.append(head, ta, row, vrow, foot);
       wrap.appendChild(card);
     });
   }
@@ -482,7 +528,7 @@
     try {
       const [w, h] = outputDims();
       const res = await window.Exporter.exportVideo({
-        canvas, state: appState(), W: w, H: h, fps: 60, prefer: 'auto',
+        canvas, state: appState(), W: w, H: h, fps: 30, prefer: 'auto',
         onProgress: (p) => {
           const pct = Math.round(p * 100);
           $('progressFill').style.width = pct + '%';
