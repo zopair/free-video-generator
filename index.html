@@ -23,13 +23,18 @@
     <h2>تفعيل النسخة الكاملة</h2>
     <p class="lic-sub">نسخة مجانية واحدة: فيديو 30 ثانية بجودة 1080p بدون علامة مائية. الاشتراك 145 ج.م شهريا ويعمل بدون إنترنت.</p>
     <div class="lic-block">
-      <div class="lic-label">معرّف الجهاز</div>
+      <div class="lic-label">كود جهازك</div>
       <div class="lic-idrow"><code id="licDevice">…</code><button type="button" class="lic-copy" id="licCopy">نسخ</button></div>
+      <div class="lic-note" id="licDeviceNote"></div>
     </div>
-    <div class="lic-block">
+    <div class="lic-block" id="licInputBlock" hidden>
       <div class="lic-label">كود التفعيل</div>
       <div class="lic-idrow"><input id="licInput" placeholder="XXXX-XXXX-XXXX-XXXX" autocomplete="off"><button type="button" class="lic-copy" id="licGo">تفعيل</button></div>
       <div class="lic-msg" id="licMsg"></div>
+    </div>
+    <div class="lic-block" id="licWebBlock" hidden>
+      <div class="lic-note">للحصول على كود جهازك الدائم وتفعيل الاشتراك الشهري، حمّل وثبّت تطبيق الأندرويد (APK) أولاً</div>
+      <a class="pay-btn primary apk-btn" href="https://github.com/zopair/free-video-generator/releases/latest/download/free-video-generator.apk" target="_blank" rel="noopener">تحميل تطبيق الأندرويد (APK)</a>
     </div>
     <div class="lic-block">
       <div class="lic-label">الدفع</div>
@@ -132,7 +137,7 @@
 
   <footer class="app-footer">
     <span data-i18n="footerNote">بدون خادم · بدون مفاتيح مدفوعة · يعمل أوفلاين</span>
-    <span class="ver">v1.1.0</span>
+    <span class="ver">v1.3.0</span>
   </footer>
 </main>
 
