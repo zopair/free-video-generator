@@ -23,6 +23,22 @@
     return btoa(bin);
   }
 
+  const VIDEO_TYPES = [
+    { id: 'story', name: { ar: 'قصة قصيرة', en: 'Story' } },
+    { id: 'ad', name: { ar: 'إعلان منتج', en: 'Product ad' } },
+    { id: 'tutorial', name: { ar: 'تعليمي', en: 'Tutorial' } },
+    { id: 'dialogue', name: { ar: 'حوار', en: 'Dialogue' } }
+  ];
+  const TYPE_LOOK = {
+    story: { bgs: ['nature', 'city', 'space', 'office'], chars: [['narrator'], ['narrator'], ['guest'], ['narrator']], cams: ['zoomIn', 'panLeft', 'zoomOut', 'panRight'], fx: ['dust', 'particles', 'light'] },
+    ad: { bgs: ['studio', 'office', 'city'], chars: [['host'], ['host'], ['host']], cams: ['zoomIn', 'panRight', 'zoomIn'], fx: ['light', 'particles', 'light'] },
+    tutorial: { bgs: ['office', 'studio'], chars: [['host'], ['host']], cams: ['static', 'zoomIn'], fx: ['light', 'light'] },
+    dialogue: { bgs: ['studio', 'city', 'office'], chars: [['host', 'guest'], ['host', 'guest'], ['guest', 'host']], cams: ['static', 'zoomIn', 'static'], fx: ['light', 'light', 'light'] }
+  };
+  const BACKGROUNDS = ['office', 'city', 'studio', 'space', 'nature'];
+  const CAMERAS = ['zoomIn', 'zoomOut', 'panLeft', 'panRight', 'static'];
+  const CHARACTER_SETS = [['host'], ['guest'], ['narrator'], ['host', 'guest']];
+
   const QUALITIES = [
     { id: '1080', height: 1920, label: '1080p' },
     { id: '720', height: 1280, label: '720p' },
@@ -35,7 +51,7 @@
   ];
 
   const state = {
-    lang: 'ar', ratio: '9:16', quality: '720', presetId: 'tech',
+    lang: 'ar', ratio: '9:16', quality: '1080', presetId: 'tech', type: 'story', captions: true,
     music: true, volume: 0.7, ttsRate: 1,
     prompt: '', scenes: [], scenesDirty: false
   };
@@ -100,10 +116,16 @@
     return Math.min(6.5, Math.max(1.8, Math.round(d * 10) / 10));
   }
 
-  function buildScenes(prompt) {
+  function buildScenes(prompt, type) {
+    const look = TYPE_LOOK[type] || TYPE_LOOK.story;
     return splitSentences(prompt).map((p, i) => ({
       id: 's' + i + '-' + Math.random().toString(36).slice(2, 6),
-      text: withHighlight(p),
+      line: p,
+      text: p,
+      background: look.bgs[i % look.bgs.length],
+      characters: look.chars[i % look.chars.length],
+      camera: look.cams[i % look.cams.length],
+      effect: look.fx[i % look.fx.length],
       duration: durationFor(p)
     }));
   }
@@ -114,6 +136,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify({
         lang: state.lang, ratio: state.ratio, quality: state.quality, presetId: state.presetId,
         music: state.music, volume: state.volume, ttsRate: state.ttsRate,
+        type: state.type, captions: state.captions,
         prompt: state.prompt, scenes: state.scenes, scenesDirty: state.scenesDirty
       }));
     } catch (e) { /* ignore */ }
@@ -129,7 +152,8 @@
         lang: d.lang || 'ar', ratio: d.ratio || '9:16', quality: d.quality || '720',
         presetId: d.presetId || 'tech', music: d.music !== false,
         volume: typeof d.volume === 'number' ? d.volume : 0.7,
-        ttsRate: d.ttsRate || 1, prompt: d.prompt || '',
+        ttsRate: d.ttsRate || 1, type: d.type || 'story', captions: d.captions !== false,
+        prompt: d.prompt || '',
         scenes: Array.isArray(d.scenes) ? d.scenes : [], scenesDirty: !!d.scenesDirty
       });
       return true;
@@ -146,10 +170,16 @@
 
   function appState() {
     return {
-      scenes: state.scenes.map((s) => ({ text: s.text, duration: s.duration })),
+      scenes: state.scenes.map((s) => ({
+        line: s.line || s.text || '', text: s.text || s.line || '',
+        background: s.background || 'office', characters: s.characters || ['host'],
+        camera: s.camera || 'zoomIn', effect: s.effect || 'light',
+        duration: s.duration
+      })),
       preset: window.getPreset(state.presetId),
       ratio: state.ratio,
-      music: state.music
+      music: state.music,
+      captions: state.captions
     };
   }
 
@@ -171,7 +201,8 @@
   function drawFrame(time) {
     const [w, h] = outputDims();
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
-    Renderer.draw(ctx, w, h, time, appState());
+    if (state.scenes.length && window.Studio) window.Studio.draw(ctx, w, h, time, appState());
+    else Renderer.draw(ctx, w, h, time, appState());
   }
 
   function drawPoster() {
@@ -180,12 +211,12 @@
       Renderer.draw(ctx, w, h, 0, { scenes: [{ text: ' ', duration: 2 }], preset: window.getPreset(state.presetId), ratio: state.ratio, music: false });
       return;
     }
-    drawFrame(Math.min(1.1, Math.max(0.4, totalDuration() * 0.3)));
+    drawFrame(Math.min(2.2, Math.max(0.6, totalDuration() * 0.35)));
   }
 
   function refreshScenesFromPrompt() {
     if (state.scenesDirty) return;
-    state.scenes = buildScenes(state.prompt);
+    state.scenes = buildScenes(state.prompt, state.type);
     save();
     renderScenes();
     drawPoster();
@@ -220,6 +251,25 @@
     });
   }
 
+  function renderTypes() {
+    const wrap = $('types');
+    wrap.textContent = '';
+    VIDEO_TYPES.forEach((vt) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip-preset';
+      b.setAttribute('aria-pressed', String(vt.id === state.type));
+      b.textContent = vt.name[window.I18N.lang] || vt.name.ar;
+      b.addEventListener('click', () => {
+        state.type = vt.id;
+        state.scenesDirty = false;
+        state.scenes = buildScenes(state.prompt, state.type);
+        save(); renderTypes(); renderScenes(); drawPoster();
+      });
+      wrap.appendChild(b);
+    });
+  }
+
   /* ---------------- advanced controls ---------------- */
   function renderRatios() {
     const wrap = $('ratios'); wrap.textContent = '';
@@ -243,6 +293,19 @@
     });
   }
 
+  function selectEl(options, value, onChange) {
+    const sel = document.createElement('select');
+    sel.className = 'mini-select';
+    options.forEach(([v, label]) => {
+      const o = document.createElement('option');
+      o.value = v; o.textContent = label;
+      if (v === value) o.selected = true;
+      sel.appendChild(o);
+    });
+    sel.addEventListener('change', () => onChange(sel.value));
+    return sel;
+  }
+
   function renderScenes() {
     const wrap = $('scenes');
     wrap.textContent = '';
@@ -253,6 +316,10 @@
       wrap.appendChild(p);
       return;
     }
+    const bgNames = { office: t('bgOffice'), city: t('bgCity'), studio: t('bgStudio'), space: t('bgSpace'), nature: t('bgNature') };
+    const camNames = { zoomIn: t('camZoomIn'), zoomOut: t('camZoomOut'), panLeft: t('camPanLeft'), panRight: t('camPanRight'), static: t('camStatic') };
+    const charNames = { host: t('charHost'), guest: t('charGuest'), narrator: t('charNarrator') };
+
     state.scenes.forEach((scene, i) => {
       const card = document.createElement('div');
       card.className = 'scene';
@@ -271,13 +338,27 @@
       head.append(label, del);
 
       const ta = document.createElement('textarea');
-      ta.value = scene.text;
+      ta.value = scene.line || scene.text || '';
       ta.rows = 2;
       ta.addEventListener('input', () => {
-        scene.text = ta.value;
+        scene.line = ta.value; scene.text = ta.value;
         state.scenesDirty = true;
         save(); drawPoster();
       });
+
+      const row = document.createElement('div');
+      row.className = 'scene-controls';
+      row.append(
+        selectEl(BACKGROUNDS.map((b) => [b, bgNames[b] || b]), scene.background || 'office', (v) => {
+          scene.background = v; state.scenesDirty = true; save(); drawPoster();
+        }),
+        selectEl(CHARACTER_SETS.map((c) => [c.join('+'), c.map((x) => charNames[x] || x).join(' + ')]), (scene.characters || ['host']).join('+'), (v) => {
+          scene.characters = v.split('+'); state.scenesDirty = true; save(); drawPoster();
+        }),
+        selectEl(CAMERAS.map((c) => [c, camNames[c] || c]), scene.camera || 'zoomIn', (v) => {
+          scene.camera = v; state.scenesDirty = true; save(); drawPoster();
+        })
+      );
 
       const foot = document.createElement('div');
       foot.className = 'scene-foot';
@@ -293,7 +374,7 @@
         save(); drawPoster();
       });
       foot.append(range, val);
-      card.append(head, ta, foot);
+      card.append(head, ta, row, foot);
       wrap.appendChild(card);
     });
   }
@@ -368,8 +449,8 @@
     if (!plugin) { window.Exporter.download(blob, name); return; }
     try {
       const base64 = await blobToBase64(blob);
-      const res = await plugin.save({ fileName: name, mimeType: blob.type || 'video/mp4', base64, folder: 'Movies' });
-      toast(t('savedTo') + ': ' + ((res && res.path) || 'Movies/' + name));
+      const res = await plugin.save({ fileName: name, mimeType: blob.type || 'video/mp4', base64, folder: 'Movies/FreeVideoStudio' });
+      toast(t('savedTo') + ': ' + ((res && res.path) || 'Movies/FreeVideoStudio/' + name));
     } catch (err) {
       toast(t('exportFailed'));
     }
@@ -380,6 +461,15 @@
     if (!String(state.prompt).trim() && !state.scenes.length) { toast(t('emptyScript')); return; }
     if (!state.scenesDirty) refreshScenesFromPrompt();
     if (!state.scenes.length) { toast(t('emptyScript')); return; }
+    let gate = { ok: true, trial: false };
+    if (window.License) {
+      gate = await window.License.canExport(totalDuration());
+      if (!gate.ok) {
+        window.License.openSheet();
+        toast(gate.reason === 'trial-length' ? 'النسخة المجانية حتى 30 ثانية' : 'النسخة المجانية استُخدمت، فعّل الاشتراك');
+        return;
+      }
+    }
     stopPlayback();
     exporting = true;
     cancelExport = false;
@@ -392,7 +482,7 @@
     try {
       const [w, h] = outputDims();
       const res = await window.Exporter.exportVideo({
-        canvas, state: appState(), W: w, H: h, fps: 30, prefer: 'auto',
+        canvas, state: appState(), W: w, H: h, fps: 60, prefer: 'auto',
         onProgress: (p) => {
           const pct = Math.round(p * 100);
           $('progressFill').style.width = pct + '%';
@@ -407,7 +497,10 @@
         bytes: res.bytes, duration: res.duration, label: res.label, name, blob: res.blob,
         canShare: await window.Exporter.canShareFiles(res.blob, name)
       });
+      if (gate.trial && window.License) await window.License.markTrial();
       $('resultActions').hidden = false;
+      const noteEl = $('sheetNote');
+      if (noteEl && res.achievedFps) noteEl.textContent += ' · ' + res.achievedFps + ' fps';
       drawPoster();
     } catch (err) {
       setSheet('error', { message: t('exportFailed') + (err && err.message ? ' (' + err.message + ')' : '') });
@@ -482,11 +575,13 @@
       save();
       window.I18N.set(state.lang);
       $('btnLang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
-      renderPresets(); renderRatios(); renderQuality(); renderScenes(); drawPoster();
+      renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes(); drawPoster();
     });
     $('btnCancelExport').addEventListener('click', () => { cancelExport = true; });
     $('btnCloseSheet').addEventListener('click', () => { $('exportSheet').hidden = true; });
 
+    $('captionsOn').checked = state.captions;
+    $('captionsOn').addEventListener('change', (e) => { state.captions = e.target.checked; save(); drawPoster(); });
     $('musicOn').addEventListener('change', (e) => { state.music = e.target.checked; window.AudioEngine.setMusicOn(state.music); save(); });
     $('volume').addEventListener('input', (e) => { state.volume = Number(e.target.value); window.AudioEngine.setVolume(state.volume); save(); });
     $('ttsRate').addEventListener('input', (e) => { state.ttsRate = Number(e.target.value); save(); });
@@ -544,12 +639,12 @@
     $('volume').value = String(state.volume);
     $('ttsRate').value = String(state.ttsRate);
     window.AudioEngine.setVolume(state.volume);
-    if (!state.scenes.length && state.prompt) state.scenes = buildScenes(state.prompt);
+    if (!state.scenes.length && state.prompt) state.scenes = buildScenes(state.prompt, state.type);
     window.I18N.set(state.lang);
     $('btnLang').textContent = state.lang === 'ar' ? 'EN' : 'ع';
     bind();
     applyCanvasSize();
-    renderPresets(); renderRatios(); renderQuality(); renderScenes();
+    renderTypes(); renderPresets(); renderRatios(); renderQuality(); renderScenes();
     drawPoster();
     setupInstall();
     setupSW();
